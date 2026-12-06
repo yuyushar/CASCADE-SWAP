@@ -9,9 +9,9 @@
     <title>CASCADE//SWAP: Aethel Protocol</title>
 
     <!-- Stylesheets -->
-    <link rel="stylesheet" href="css/base.css?v=20261206b" />
-    <link rel="stylesheet" href="css/screens.css?v=20261206b" />
-    <link rel="stylesheet" href="css/modals.css?v=20261206b" />
+    <link rel="stylesheet" href="css/base.css?v=20261206c" />
+    <link rel="stylesheet" href="css/screens.css?v=20261206c" />
+    <link rel="stylesheet" href="css/modals.css?v=20261206c" />
 
     <!-- PeerJS untuk Koneksi Real-Time P2P (Co-op & PvP Room) dengan fallback CDN -->
     <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -118,10 +118,10 @@
           </div>
         </div>
 
-        <!-- TINGKAT KESULITAN (Khusus Mode Lawan AI) -->
+        <!-- TINGKAT KESULITAN (Lawan AI & Co-op) -->
         <div style="margin-top: 16px">
           <label style="font-size: 0.78rem; color: var(--muted); display: block"
-            >Tingkat Kesulitan Pertarungan <span style="color: var(--accent)">(Khusus Mode Lawan AI)</span>:</label
+            >Tingkat Kesulitan Pertarungan <span style="color: var(--accent)">(Berlaku untuk Lawan AI &amp; Co-op)</span>:</label
           >
           <div class="diff-pill-row">
             <button
@@ -208,7 +208,7 @@
               <p
                 style="font-size: 0.76rem; color: var(--muted); margin-top: 4px"
               >
-                Co-op satu tim (5 Tahap seimbang) atau Duel 1v1 dengan dek terpisah!
+                Co-op satu tim (5–7 Tahap sesuai kesulitan) atau Duel 1v1 (9 Ronde) dengan dek terpisah!
               </p>
               <span
                 style="
@@ -265,7 +265,7 @@
           <div>
             <span
               style="font-size: 0.74rem; color: var(--green); font-weight: 800"
-              >RUANG BERSAMA • <span id="lobbyAiDiffLabel">Co-op 5 Tahap Seimbang</span></span
+              >RUANG BERSAMA • <span id="lobbyAiDiffLabel">Co-op Normal (5 Tahap • Bebas Ulang)</span></span
             >
             <h2 style="font-size: 1.3rem; margin-top: 2px">
               🔗 Pilih Jenis Ruang: Co-op atau Duel 1v1
@@ -287,7 +287,7 @@
               >🤝 Co-op (Dek Gabung)</strong
             >
             <p style="font-size: 0.74rem; color: var(--muted); margin-top: 3px">
-              2 pemain berbagi 1 dek (5 slot Pet) melawan 5 Tahap AI seimbang (bebas ulang).
+              2 pemain berbagi 1 dek (5 slot Pet) menghadapi 5–7 Tahap AI sesuai tingkat kesulitan.
             </p>
           </button>
           <button
@@ -300,9 +300,44 @@
               >⚔️ Duel 1v1 (Dek Terpisah)</strong
             >
             <p style="font-size: 0.74rem; color: var(--muted); margin-top: 3px">
-              Setiap pemain merakit deknya sendiri lalu beradu selama 5 Ronde!
+              Setiap pemain merakit deknya sendiri lalu beradu selama 9 Ronde (target 5 menang)!
             </p>
           </button>
+        </div>
+
+        <div id="coopDiffPickerWrap" style="margin-bottom: 14px">
+          <label style="font-size: 0.76rem; color: var(--muted); display: block">
+            Tingkat Kesulitan Co-op <span style="color: var(--green)">(Diatur oleh Tuan Rumah)</span>:
+          </label>
+          <div class="diff-pill-row">
+            <button
+              type="button"
+              id="coopDiffPill-normal"
+              class="diff-pill active"
+              onclick="selectCoopDifficulty('normal')"
+            >
+              <strong style="font-size: 0.82rem; color: var(--accent)">🛡️ Normal (5 Tahap)</strong>
+              <div style="font-size: 0.7rem; margin-top: 2px">Ulang bebas • 14 Koin awal</div>
+            </button>
+            <button
+              type="button"
+              id="coopDiffPill-hard"
+              class="diff-pill"
+              onclick="selectCoopDifficulty('hard')"
+            >
+              <strong style="font-size: 0.82rem; color: var(--gold)">⚡ Sulit (6 Tahap)</strong>
+              <div style="font-size: 0.7rem; margin-top: 2px">4 Kesempatan • Musuh lebih kuat</div>
+            </button>
+            <button
+              type="button"
+              id="coopDiffPill-nightmare"
+              class="diff-pill"
+              onclick="selectCoopDifficulty('nightmare')"
+            >
+              <strong style="font-size: 0.82rem; color: var(--red)">🔥 Taktis (7 Tahap)</strong>
+              <div style="font-size: 0.7rem; margin-top: 2px">3 Kesempatan • 5 Musuh + Bos Area</div>
+            </button>
+          </div>
         </div>
 
         <div class="grid-2">
@@ -412,7 +447,7 @@
             <li><strong>Sambungkan Ruang:</strong> Pemain 1 menekan <em>Buat Kode Ruang</em>, lalu Pemain 2 memasukkan kode tersebut dan menekan <em>Gabung</em>.</li>
             <li><strong>Mode Co-op:</strong> Koin &amp; 5 slot Pet dibagi bersama! Diskusikan pembelian di Toko Pet serta urutan CS agar tidak macet.</li>
             <li><strong>Tombol Siap (2/2):</strong> Pertarungan dimulai setelah kedua pemain menekan <em>Siap Bertarung</em> (terlihat status <code>1/2</code> atau <code>2/2</code> disertai suara pengingat).</li>
-            <li><strong>Duel 1v1:</strong> Dek terpisah dan rahasia—susun barisanmu lalu beradu 5 Ronde!</li>
+            <li><strong>Duel 1v1:</strong> Dek terpisah dan rahasia—susun barisanmu lalu beradu hingga 9 Ronde (target 5 kemenangan)!</li>
           </ul>
         </div>
 
@@ -821,15 +856,15 @@
                     font-size: 0.72rem;
                   "
                 >
-                  <strong>#1 Fangbyte</strong> (Dasar)<br /><span
+                  <strong>Slot #1 Fangbyte</strong> (Dasar)<br /><span
                     style="color: #e9d5ff"
                     >CS: 20</span
                   >
-                  <span style="color: #fca5a5">⚠ MACET</span>
+                  • <span style="color: #fde047">Aksi #1</span>
                 </div>
                 <div style="text-align: center">
-                  <span class="cmp-pill cmp-bad">20 &gt; 12</span><br />
-                  <span class="tut-mini-pill" style="border-color: var(--accent)"
+                  <span class="cmp-pill cmp-bad">P1: 20 &gt; 12</span><br />
+                  <span class="tut-mini-pill" style="border-color: var(--gold); color: #fde047"
                     >⇄</span
                   >
                 </div>
@@ -843,11 +878,11 @@
                     font-size: 0.72rem;
                   "
                 >
-                  <strong>#2 Patchkit</strong> (Dasar)<br /><span
+                  <strong>Slot #2 Patchkit</strong> (Dasar)<br /><span
                     style="color: #e9d5ff"
                     >CS: 12</span
                   >
-                  <span style="color: #fca5a5">⚠ MACET</span>
+                  • <span style="color: #fde047">Aksi #2</span>
                 </div>
               </div>
             </div>
@@ -1455,14 +1490,14 @@
     </div>
 
     <!-- Scripts (ordered, compatible with file:// and http://) -->
-    <script src="js/data.js?v=20261206b"></script>
-    <script src="js/state.js?v=20261206b"></script>
-    <script src="js/audio.js?v=20261206b"></script>
-    <script src="js/coop.js?v=20261206b"></script>
-    <script src="js/ui.js?v=20261206b"></script>
-    <script src="js/shop.js?v=20261206b"></script>
-    <script src="js/battle.js?v=20261206b"></script>
-    <script src="js/canvas.js?v=20261206b"></script>
-    <script src="js/main.js?v=20261206b"></script>
+    <script src="js/data.js?v=20261206d"></script>
+    <script src="js/state.js?v=20261206d"></script>
+    <script src="js/audio.js?v=20261206d"></script>
+    <script src="js/coop.js?v=20261206d"></script>
+    <script src="js/ui.js?v=20261206d"></script>
+    <script src="js/shop.js?v=20261206d"></script>
+    <script src="js/battle.js?v=20261206d"></script>
+    <script src="js/canvas.js?v=20261206d"></script>
+    <script src="js/main.js?v=20261206d"></script>
   </body>
 </html>

@@ -31,6 +31,7 @@ let state = {
   trackedRecipeId: "PLASMA_FENRIR",
   totalSwaps: 0,
   optimalSwaps: 0,
+  bubCursor: { pass: 1, idx: 0, swappedInPass: false },
   seqBattleScoreSum: 0,
   seqBattleCount: 0,
   seqComboHits: 0,

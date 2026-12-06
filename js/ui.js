@@ -127,7 +127,7 @@ function openCommanderSkillModal() {
         </div>
         ${
           sigRecs.length
-            ? `<div style="margin-top:8px; font-size:0.76rem; color:var(--muted);"><strong>Rekomendasi Sintesis:</strong> ${sigRecs.map((p) => `<span style="color:${p.color}; font-weight:700;">${p.name} (${p.rarity})</span>`).join(" • ")}</div>`
+            ? `<div style="margin-top:8px; font-size:0.76rem; color:var(--muted);"><strong>Rekomendasi Sintesis:</strong> ${sigRecs.map((p) => `<span style="color:${getRarityColor(p.rarity)}; font-weight:700;">${p.name} (${(RARITY_CONFIG[p.rarity] || RARITY_CONFIG.BASIC).label})</span>`).join(" • ")}</div>`
             : ""
         }
       </div>
@@ -147,13 +147,24 @@ function openCommanderSkillModal() {
   openModal("cmdSkillModal");
 }
 
-function selectAiDifficulty(diffId) {
-  SFX.click();
+function applyDifficultyUi(diffId) {
+  if (!AI_DIFFICULTIES[diffId]) return;
   state.aiDifficulty = diffId;
   ["normal", "hard", "nightmare"].forEach((id) => {
     const el = document.getElementById("diffPill-" + id);
     if (el) el.classList.toggle("active", id === diffId);
+    const coopEl = document.getElementById("coopDiffPill-" + id);
+    if (coopEl) coopEl.classList.toggle("active", id === diffId);
   });
+  const diffInfo = document.getElementById("lobbyAiDiffLabel");
+  if (diffInfo && typeof getLobbySubModeSummary === "function") {
+    diffInfo.innerText = getLobbySubModeSummary(state.multiSubMode);
+  }
+}
+
+function selectAiDifficulty(diffId) {
+  SFX.click();
+  applyDifficultyUi(diffId);
 }
 
 function enterModeFlow(mode) {
@@ -189,12 +200,10 @@ function enterModeFlow(mode) {
           "Status: Buat Ruang (P1) atau masukkan Kode Ruang teman lalu tekan Gabung (P2).";
       }
     }
-    const diffInfo = document.getElementById("lobbyAiDiffLabel");
-    if (diffInfo) {
-      diffInfo.innerText =
-        state.multiSubMode === "COOP"
-          ? "Co-op 5 Tahap Seimbang"
-          : "Duel 1v1 • 5 Ronde";
+    applyDifficultyUi(state.aiDifficulty);
+    const pickerWrap = document.getElementById("coopDiffPickerWrap");
+    if (pickerWrap) {
+      pickerWrap.style.display = state.multiSubMode === "COOP" ? "block" : "none";
     }
     showScreen("coop-lobby");
   }
@@ -419,9 +428,9 @@ const TUTORIAL_STEPS = [
   },
   {
     zoneId: "tutUiStrip",
-    title: "Alur 2: Bubble Sort CS ➔ Kombo Sequential Aktif!",
-    materiLink: "Konsep: Bubble Sort Selaras Alur Sequential",
-    desc: "Susun Pet rapat dari #1 tanpa slot kosong lalu urutkan CS Kecil ➔ Besar memakai tombol ⇄. Jika dua Pet berbeda peran memiliki CS sama (mis. 17 = 17), kamu bebas menukarnya untuk memilih urutan Sequential terbaik (mis. Pendukung sebelum Penyerang)!",
+    title: "Alur 2: Bubble Sort Kiri➔Kanan + Urutan Aksi Sequential!",
+    materiLink: "Konsep: Bubble Sort (CS) & Sequential (Aksi)",
+    desc: "1) Jalankan Bubble Sort menggunakan kursor dari kiri ke kanan (⇄ Tukar jika CS kiri > kanan, atau ➔ Lanjut jika ≤) untuk membuka Overdrive. 2) Atur urutan eksekusi Sequential (Aksi #1 ➔ #5) memakai ◀ / ▶ di tiap kartu agar Pendukung & Pemicu berjalan sebelum Penyerang!",
   },
   {
     zoneId: "tutUiOverdrive",
@@ -431,9 +440,9 @@ const TUTORIAL_STEPS = [
   },
   {
     zoneId: "tutUiCanvas",
-    title: "Alur 4: Komandan Memantau, Tim Pet Menyerang",
+    title: "Alur 4: Komandan Memantau, Aksi Berjalan #1 ➔ #5",
     materiLink: "Eksekusi Arena Pertarungan",
-    desc: "Di sisi kiri arena, Komandan memantau dan memberi Aura. Tim Pet maju berurutan #1 ➔ #5 melawan Virus di kanan. Jika sudah siap, tekan 'MULAI BERTARUNG' di bilah atas!",
+    desc: "Di sisi kiri arena, Komandan memantau dan memberi Aura (di Duel 1v1, outline Biru = Kamu, Merah = Lawan). Pet bertindak berurutan mengikuti Aksi #1 ➔ #5 yang kamu susun!",
   },
 ];
 
@@ -537,7 +546,7 @@ function pickCommander(id) {
 // =========================================================
 // MASUK ARENA & INSTANSI PET (CS DIBATASI SESUAI KELANGKAAN)
 // =========================================================
-function createPetInstance(tpl, forcedCs = null) {
+function createPetInstance(tpl, forcedCs = null, forcedExecOrder = null) {
   const [csMin, csMax] =
     typeof getPetCsRange === "function"
       ? getPetCsRange(tpl)
@@ -546,30 +555,18 @@ function createPetInstance(tpl, forcedCs = null) {
           (RARITY_CONFIG[tpl.rarity] || RARITY_CONFIG.BASIC).csMax,
         ];
   const csMod = state.cmd.aura.csMod || 0;
-
-  let rawCs;
-  if (forcedCs !== null) {
-    rawCs = forcedCs;
-  } else {
-    // Peluang ~38% menyamakan CS dengan Pet beda peran di tim yang berada dalam irisan rentang CS
-    // agar pemain berlatih memilih urutan Sequential walau CS sama (CS kiri = CS kanan)!
-    const tieCandidates = (state.lineup || []).filter((u) => {
-      if (!u || u.rawId === tpl.id) return false;
-      const neededRaw = u.cs - csMod;
-      return neededRaw >= csMin && neededRaw <= csMax;
-    });
-    if (tieCandidates.length > 0 && Math.random() < 0.38) {
-      const pick =
-        tieCandidates[Math.floor(Math.random() * tieCandidates.length)];
-      rawCs = pick.cs - csMod;
-    } else {
-      rawCs = Math.floor(Math.random() * (csMax - csMin + 1)) + csMin;
-    }
-  }
+  const rawCs =
+    forcedCs !== null
+      ? forcedCs
+      : Math.floor(Math.random() * (csMax - csMin + 1)) + csMin;
 
   const finalCs = Math.max(5, rawCs + csMod);
   const hpBonus = state.cmd.aura.hpBonus || 0;
   const finalHp = tpl.hp + hpBonus;
+  const nextOrder =
+    forcedExecOrder !== null
+      ? forcedExecOrder
+      : (state.lineup || []).filter(Boolean).length + 1;
 
   return {
     uid: Date.now() + Math.random(),
@@ -583,6 +580,7 @@ function createPetInstance(tpl, forcedCs = null) {
     atk: tpl.atk,
     shield: state.cmd.aura.shieldBonus || 0,
     cs: finalCs,
+    execOrder: nextOrder,
     color: tpl.color,
     desc: tpl.desc,
     buffed: false,
@@ -616,6 +614,7 @@ function enterArena() {
   state.pvpPartnerLineupReady = false;
   state.totalSwaps = 0;
   state.optimalSwaps = 0;
+  state.bubCursor = { pass: 1, idx: 0, swappedInPass: false };
   state.seqBattleScoreSum = 0;
   state.seqBattleCount = 0;
   state.seqComboHits = 0;
@@ -632,19 +631,21 @@ function enterArena() {
     typeof getActiveDifficultyConfig === "function"
       ? getActiveDifficultyConfig()
       : AI_DIFFICULTIES[state.aiDifficulty];
-  state.livesLeft = state.gameMode === "SOLO" ? diff.maxLives : 0;
+  state.livesLeft = state.gameMode !== "PVP" ? diff.maxLives : 0;
 
   let baseCoins = diff.starterCoins;
   if (state.gameMode === "PVP") baseCoins = 16;
   state.coins = baseCoins + (state.cmd.aura.starterCoins || 0);
 
-  // 2 Starter Pet Dasar dengan posisi awal terbalik (#1 Fangbyte CS 20 > #2 Patchkit CS 12)
-  // Begitu ditukar 1x (Bubble Sort), urutan menjadi #1 Patchkit -> #2 Fangbyte (Kombo Sequential langsung aktif!)
+  // Starter Opsi A:
+  // Slot #1 Fangbyte (CS 20, Aksi #1) & Slot #2 Patchkit (CS 12, Aksi #2)
+  // 1) Bubble Sort kiri->kanan memindahkan Patchkit (CS 12) ke Slot #1.
+  // 2) Sequential menukar Aksi #1 <-> Aksi #2 agar Patchkit membuff Fangbyte sebelum menyerang!
   const pPatch = PET_CATALOG.find((p) => p.id === "PATCH");
   const pStrike = PET_CATALOG.find((p) => p.id === "STRIKE");
   state.lineup = [
-    createPetInstance(pStrike, 20),
-    createPetInstance(pPatch, 12),
+    createPetInstance(pStrike, 20, 1),
+    createPetInstance(pPatch, 12, 2),
     null,
     null,
     null,
@@ -662,7 +663,7 @@ function enterArena() {
     loadStage(0);
     actionBtn.innerText = "⚔️ MULAI BERTARUNG";
   } else if (state.gameMode === "COOP") {
-    modeBadge.innerText = `🤝 Co-op #${state.roomCode}`;
+    modeBadge.innerText = `🤝 Co-op (${diff.label}) #${state.roomCode}`;
     modeBadge.style.borderColor = "var(--green)";
     modeBadge.style.color = "var(--green)";
     loadStage(0);

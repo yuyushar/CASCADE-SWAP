@@ -157,7 +157,7 @@ function buildCraftInspectorHtml(petId, pinned = false) {
         }
         return `
           <div class="craft-popover-row">
-            <span style="color:${target.color}; font-weight:800;">➔ ${target.name}</span>
+            <span style="color:${getRarityColor(target.rarity)}; font-weight:800;">➔ ${target.name}</span>
             <span style="color:${tRar.color}; font-size:0.66rem; font-weight:800; white-space:nowrap;">${partnerStr}</span>
           </div>
         `;
@@ -182,7 +182,7 @@ function buildCraftInspectorHtml(petId, pinned = false) {
       <div style="display:flex; align-items:center; gap:8px;">
         <img src="${pet.sprite}" alt="${pet.name}" style="width:30px; height:30px; object-fit:contain;" />
         <div>
-          <strong style="color:${pet.color}; font-size:0.84rem; display:block;">${pet.name}</strong>
+          <strong style="color:${rar.color}; font-size:0.84rem; display:block;">${pet.name}</strong>
           <span style="font-size:0.66rem; font-weight:800; color:${rar.color};">${rar.label} • ${pet.role} • HP:${pet.hp} SRG:${pet.atk}</span>
         </div>
       </div>
@@ -301,7 +301,7 @@ function renderShop() {
       .map((p) => {
         const active = state.trackedPetIds.includes(p.id);
         const rar = RARITY_CONFIG[p.rarity] || RARITY_CONFIG.BASIC;
-        return `<button type="button" class="btn btn-sm ${active ? "btn-gold" : "btn-slate"}" style="padding:3px 8px; font-size:0.7rem; border-color:${active ? "var(--gold)" : rar.color};" onmouseenter="showCraftPopover('${p.id}', event, false)" onmouseleave="hideCraftPopover(false)" onclick="toggleTrackPet('${p.id}')">${active ? "🎯" : "○"} ${p.name} <span style="opacity:0.75;">(${rar.label[0]})</span></button>`;
+        return `<button type="button" class="btn btn-sm ${active ? "btn-gold" : "btn-slate"}" style="padding:3px 8px; font-size:0.7rem; border-color:${active ? "var(--gold)" : rar.color}; ${active ? "" : `color:${rar.color};`}" onmouseenter="showCraftPopover('${p.id}', event, false)" onmouseleave="hideCraftPopover(false)" onclick="toggleTrackPet('${p.id}')">${active ? "🎯" : "○"} ${p.name} <span style="opacity:0.75;">(${rar.label[0]})</span></button>`;
       })
       .join("");
   }
@@ -348,7 +348,7 @@ function renderShop() {
               <div style="display:flex; align-items:center; gap:8px;">
                 <img src="${item.sprite}" alt="${item.name}" class="pet-thumb" />
                 <div>
-                  <strong style="color:${item.color}; display:block; font-size:0.88rem;">${item.name}</strong>
+                  <strong style="color:${rar.color}; display:block; font-size:0.88rem;">${item.name}</strong>
                   <span style="font-size:0.66rem; font-weight:800; color:${rar.color};">${rar.label} • CS ${cMin}-${cMax}</span>
                 </div>
               </div>
@@ -393,12 +393,14 @@ function buyRawUnit(idx) {
   state.coins -= item.cost;
   state.lineup[emptyIdx] = createPetInstance(item, null);
   state.shop[idx] = null;
+  normalizeExecOrders(state.lineup);
+  syncBubbleCursor(true);
   updateArenaHud();
   renderShop();
   renderSeqStrip();
   broadcastSharedBoard();
   const buyRar = (RARITY_CONFIG[item.rarity] || RARITY_CONFIG.BASIC).label;
-  notifyToast(`${item.name} (${buyRar}) direkrut ke slot #${emptyIdx + 1}!`, "ok");
+  notifyToast(`${item.name} (${buyRar}) direkrut ke Slot #${emptyIdx + 1}!`, "ok");
 }
 
 function sellUnit(slotIdx) {
@@ -413,6 +415,8 @@ function sellUnit(slotIdx) {
     u.rarity === "LEGENDARY" ? 7 : u.rarity === "EPIC" ? 4 : u.rarity === "RARE" ? 2 : 1;
   state.coins += refund;
   state.lineup[slotIdx] = null;
+  normalizeExecOrders(state.lineup);
+  syncBubbleCursor(true);
   updateArenaHud();
   renderSeqStrip();
   broadcastSharedBoard();
@@ -474,7 +478,7 @@ function renderRecipeCard(
         <div class="recipe-card-info craft-trigger" onmouseenter="showCraftPopover('${rec.id}', event, false)" onmouseleave="hideCraftPopover(false)">
           <img src="${resultPet.sprite}" alt="${resultPet.name}" class="pet-thumb" />
           <div style="min-width:0;">
-            <strong style="font-size:0.95rem; color:${resultPet.color};">${resultPet.name}</strong>
+            <strong style="font-size:0.95rem; color:${rar.color};">${resultPet.name}</strong>
             <span style="font-size:0.68rem; font-weight:800; color:${rar.color}; background:#090e1a; padding:2px 7px; border-radius:5px; margin-left:4px; display:inline-block;">${rar.label} • ${resultPet.role} (CS ${cMin}-${cMax})</span>
             ${
               showRecBadge && ownerCmd
@@ -613,12 +617,15 @@ function craftRecipe(recId) {
     consumedIndices.push(idx);
   }
   const targetSlot = rec.id === "APEX_AETHELION" ? 0 : consumedIndices[0];
+  const preservedOrder = state.lineup[consumedIndices[0]]?.execOrder || null;
   consumedIndices.forEach((i) => {
     state.lineup[i] = null;
   });
 
   SFX.craft();
-  state.lineup[targetSlot] = createPetInstance(resultPet, null);
+  state.lineup[targetSlot] = createPetInstance(resultPet, null, preservedOrder);
+  normalizeExecOrders(state.lineup);
+  syncBubbleCursor(true);
   renderSeqStrip();
   renderRecipes();
   const craftRar = (RARITY_CONFIG[resultPet.rarity] || RARITY_CONFIG.BASIC).label;
@@ -629,81 +636,169 @@ function craftRecipe(recId) {
 
 const SEQ_BUFFER_IDS = [
   "PATCH",
+  "PULSE_WEAVER",
+  "VOLTAIC_RAPTOR",
   "IRON_BASTION",
   "PLASMA_FENRIR",
+  "ARCANE_SERAPH",
   "KERNEL_DRAKE",
   "CELESTIAL_KITSUNE",
+  "NOVA_VALIANT",
+  "SOVEREIGN_AEGIS",
   "CHRONO_BAHAMUT",
 ];
 
-// Evaluasi ketepatan urutan Sequential dari barisan Pet (rantai rapat & posisi peran kombo)
+function getSequentialOrderedSlots(lineup) {
+  const active = [];
+  for (let i = 0; i < lineup.length; i++) {
+    if (lineup[i]) {
+      active.push({ slotIdx: i, unit: lineup[i] });
+    }
+  }
+  active.sort((a, b) => {
+    const oa = typeof a.unit.execOrder === "number" ? a.unit.execOrder : a.slotIdx + 1;
+    const ob = typeof b.unit.execOrder === "number" ? b.unit.execOrder : b.slotIdx + 1;
+    return oa !== ob ? oa - ob : a.slotIdx - b.slotIdx;
+  });
+  return active;
+}
+
+function normalizeExecOrders(lineup) {
+  const ordered = getSequentialOrderedSlots(lineup);
+  ordered.forEach((entry, k) => {
+    entry.unit.execOrder = k + 1;
+  });
+  return ordered;
+}
+
+function shiftExecOrder(slotIdx, delta) {
+  if (state.arenaPhase === "BATTLE" || state.myReady) {
+    notifyToast("Tidak bisa mengubah urutan Aksi saat Siap atau Bertarung!", "warn");
+    return;
+  }
+  const ordered = normalizeExecOrders(state.lineup);
+  const pos = ordered.findIndex((e) => e.slotIdx === slotIdx);
+  if (pos === -1) return;
+  const targetPos = pos + delta;
+  if (targetPos < 0 || targetPos >= ordered.length) return;
+
+  const curUnit = ordered[pos].unit;
+  const otherUnit = ordered[targetPos].unit;
+  const tmp = curUnit.execOrder;
+  curUnit.execOrder = otherUnit.execOrder;
+  otherUnit.execOrder = tmp;
+
+  SFX.click();
+  renderSeqStrip();
+  broadcastSharedBoard();
+}
+
+function syncBubbleCursor(reset = false) {
+  if (!state.bubCursor || reset) {
+    state.bubCursor = { pass: 1, idx: 0, swappedInPass: false };
+  }
+  const activeCount = state.lineup.filter(Boolean).length;
+  if (activeCount < 2) {
+    state.bubCursor = { pass: 1, idx: 0, swappedInPass: false };
+    return;
+  }
+  const maxPass = Math.max(1, activeCount - 1);
+  if (state.bubCursor.pass > maxPass) state.bubCursor.pass = maxPass;
+  const limit = Math.max(1, activeCount - state.bubCursor.pass);
+  if (state.bubCursor.idx >= limit) state.bubCursor.idx = 0;
+}
+
+function getActiveBubbleCursorState(lineup) {
+  for (let g = 0; g < lineup.length - 1; g++) {
+    if (!lineup[g] && lineup[g + 1]) {
+      return { mode: "GAP", idx: g, pass: 1 };
+    }
+  }
+  if (checkBubbleSorted()) {
+    return { mode: "DONE", idx: -1, pass: state.bubCursor?.pass || 1 };
+  }
+  const activeCount = lineup.filter(Boolean).length;
+  if (activeCount < 2) return { mode: "DONE", idx: -1, pass: 1 };
+
+  const cur = state.bubCursor || { pass: 1, idx: 0, swappedInPass: false };
+  const pass = Math.min(Math.max(1, cur.pass || 1), activeCount - 1);
+  const limit = Math.max(1, activeCount - pass);
+  const idx = Math.min(Math.max(0, cur.idx || 0), limit - 1);
+  return { mode: "PASS", idx, pass, limit };
+}
+
+// Evaluasi ketepatan urutan Aksi Sequential (Aksi #1 -> #N) & integritas rantai
 function evaluateLineupSequential(lineup) {
   const { disconnected, jammed } = getSlotStatusMap(lineup);
-  const activeIndices = [];
-  for (let i = 0; i < lineup.length; i++) {
-    if (lineup[i]) activeIndices.push(i);
-  }
-  if (activeIndices.length === 0) {
+  const ordered = getSequentialOrderedSlots(lineup);
+  if (ordered.length === 0) {
     return { score: 0, earned: 0, possible: 0, comboActive: 0, comboPossible: 0 };
   }
 
-  const teamHasAnyBuffer = activeIndices.some((idx) =>
-    SEQ_BUFFER_IDS.includes(lineup[idx].rawId),
-  );
-
+  const teamHasAnyBuffer = ordered.some((e) => SEQ_BUFFER_IDS.includes(e.unit.rawId));
   let earned = 0;
   let possible = 0;
   let comboActive = 0;
   let comboPossible = 0;
 
-  for (const i of activeIndices) {
-    const u = lineup[i];
-    const okSlot = !disconnected[i] && !jammed[i];
+  for (let stepPos = 0; stepPos < ordered.length; stepPos++) {
+    const { slotIdx, unit: u } = ordered[stepPos];
+    const okSlot = !disconnected[slotIdx] && !jammed[slotIdx];
 
-    // 1) Integritas rantai Sequential: rapat dari #1 & tidak macet
     possible += 1;
     if (okSlot) earned += 1;
 
-    // 2) Ketepatan posisi peran Sequential (hanya dihitung bila tim memiliki >= 2 Pet)
-    if (activeIndices.length < 2) continue;
+    if (ordered.length < 2) continue;
 
-    const nextPet = i < lineup.length - 1 ? lineup[i + 1] : null;
-    const nextOk = nextPet && !disconnected[i + 1] && !jammed[i + 1];
-    const prevPet = i > 0 ? lineup[i - 1] : null;
-    const prevOk = prevPet && !disconnected[i - 1] && !jammed[i - 1];
-    const leftOkUnits = [];
-    for (let k = 0; k < i; k++) {
-      if (lineup[k] && !disconnected[k] && !jammed[k]) leftOkUnits.push(lineup[k]);
-    }
+    const nextEntry = stepPos + 1 < ordered.length ? ordered[stepPos + 1] : null;
+    const nextOk =
+      nextEntry && !disconnected[nextEntry.slotIdx] && !jammed[nextEntry.slotIdx];
+    const prevEntry = stepPos > 0 ? ordered[stepPos - 1] : null;
+    const prevOk =
+      prevEntry && !disconnected[prevEntry.slotIdx] && !jammed[prevEntry.slotIdx];
+    const priorOkUnits = ordered
+      .slice(0, stepPos)
+      .filter((e) => !disconnected[e.slotIdx] && !jammed[e.slotIdx])
+      .map((e) => e.unit);
 
-    if (u.rawId === "PATCH") {
+    if (u.rawId === "PATCH" || u.rawId === "PULSE_WEAVER") {
       possible += 1;
       comboPossible += 1;
       if (okSlot && nextOk) {
         earned += 1;
         comboActive += 1;
       }
-    } else if (u.rawId === "SHIELD") {
+    } else if (u.rawId === "SHIELD" || u.rawId === "VANGUARD_RHINO") {
       possible += 1;
       comboPossible += 1;
       if (okSlot && prevOk) {
         earned += 1;
         comboActive += 1;
       }
-    } else if (u.rawId === "STRIKE" || u.rawId === "CRIMSON_BEHEMOTH") {
+    } else if (
+      u.rawId === "STRIKE" ||
+      u.rawId === "CRIMSON_BEHEMOTH" ||
+      u.rawId === "ECLIPSE_PANTHER"
+    ) {
       if (teamHasAnyBuffer) {
         possible += 1;
         comboPossible += 1;
-        const hasBufLeft = leftOkUnits.some((a) => SEQ_BUFFER_IDS.includes(a.rawId));
-        if (okSlot && hasBufLeft) {
+        const hasBufBefore = priorOkUnits.some((a) => SEQ_BUFFER_IDS.includes(a.rawId));
+        if (okSlot && hasBufBefore) {
           earned += 1;
           comboActive += 1;
         }
       }
     } else if (
-      ["HOOK", "STORM_TALON", "AEGIS_LEVIATHAN", "KERNEL_DRAKE", "TEMPEST_ROC"].includes(
-        u.rawId,
-      )
+      [
+        "HOOK",
+        "STORM_TALON",
+        "AEGIS_LEVIATHAN",
+        "ARCANE_SERAPH",
+        "KERNEL_DRAKE",
+        "SOVEREIGN_AEGIS",
+        "TEMPEST_ROC",
+      ].includes(u.rawId)
     ) {
       possible += 1;
       comboPossible += 1;
@@ -711,10 +806,14 @@ function evaluateLineupSequential(lineup) {
         earned += 1;
         comboActive += 1;
       }
-    } else if (["PULSE", "SOLAR_PHOENIX", "ASTRAL_SIMURGH"].includes(u.rawId)) {
+    } else if (
+      ["PULSE", "VOLTAIC_RAPTOR", "SOLAR_PHOENIX", "NOVA_VALIANT", "ASTRAL_SIMURGH"].includes(
+        u.rawId,
+      )
+    ) {
       possible += 1;
       comboPossible += 1;
-      if (okSlot && leftOkUnits.length > 0) {
+      if (okSlot && (priorOkUnits.length > 0 || (u.rawId === "VOLTAIC_RAPTOR" && nextOk))) {
         earned += 1;
         comboActive += 1;
       }
@@ -725,46 +824,80 @@ function evaluateLineupSequential(lineup) {
   return { score, earned, possible, comboActive, comboPossible };
 }
 
-function swapSlots(leftIdx) {
+function bubbleCursorAction(leftIdx) {
   if (state.arenaPhase === "BATTLE" || state.myReady) {
     notifyToast("Tidak bisa menukar posisi saat Siap atau Bertarung!", "warn");
     return;
   }
+  const cur = getActiveBubbleCursorState(state.lineup);
+  if (cur.mode === "DONE") {
+    notifyToast("CS sudah terurut! Atur Aksi Sequential (◀ ▶) untuk mengoptimalkan kombo.", "info");
+    return;
+  }
+  if (leftIdx !== cur.idx) {
+    notifyToast(
+      `Bubble Sort menyisir dari kiri ke kanan! Proses pasangan Slot #${cur.idx + 1} & #${cur.idx + 2} dulu.`,
+      "warn",
+    );
+    return;
+  }
+
   const rightIdx = leftIdx + 1;
   const a = state.lineup[leftIdx];
   const b = state.lineup[rightIdx];
-  if (!a && !b) return;
 
-  const beforeSeq = evaluateLineupSequential(state.lineup);
+  if (cur.mode === "GAP") {
+    if (!a && b) {
+      SFX.swap();
+      state.totalSwaps++;
+      state.optimalSwaps++;
+      state.lineup[leftIdx] = b;
+      state.lineup[rightIdx] = null;
+      syncBubbleCursor(true);
+    }
+  } else if (cur.mode === "PASS" && a && b) {
+    if (a.cs > b.cs) {
+      SFX.swap();
+      state.totalSwaps++;
+      state.optimalSwaps++;
+      state.lineup[leftIdx] = b;
+      state.lineup[rightIdx] = a;
+      state.bubCursor = {
+        pass: cur.pass,
+        idx: cur.idx + 1,
+        swappedInPass: true,
+      };
+    } else {
+      SFX.click();
+      state.bubCursor = {
+        pass: cur.pass,
+        idx: cur.idx + 1,
+        swappedInPass: state.bubCursor?.swappedInPass || false,
+      };
+    }
 
-  SFX.swap();
-  state.totalSwaps++;
-  state.lineup[leftIdx] = b;
-  state.lineup[rightIdx] = a;
-
-  const afterSeq = evaluateLineupSequential(state.lineup);
-
-  // Tukar optimal:
-  // 1) Merapatkan celah kosong ke kiri, ATAU
-  // 2) Memperbaiki urutan Bubble Sort (CS kiri > CS kanan), ATAU
-  // 3) CS kembar (CS kiri === CS kanan) yang meningkatkan sinergi Sequential!
-  const isGapFix = a === null && b !== null;
-  const isBubbleFix = a && b && a.cs > b.cs;
-  const isSeqTieFix = a && b && a.cs === b.cs && afterSeq.score > beforeSeq.score;
-
-  if (isGapFix || isBubbleFix || isSeqTieFix) {
-    state.optimalSwaps++;
-    if (isSeqTieFix) {
-      notifyToast(
-        `🔗 Urutan Sequential dioptimalkan! (CS sama ${a.cs} = ${b.cs})`,
-        "ok",
-      );
+    if (checkBubbleSorted()) {
+      syncBubbleCursor(true);
+      SFX.overdrive();
+      notifyToast("🔥 Bubble Sort selesai! Overdrive aktif (+35% SRG & +40 Perisai)!", "ok");
+    } else {
+      const activeCount = state.lineup.filter(Boolean).length;
+      const passLimit = Math.max(1, activeCount - cur.pass);
+      if (state.bubCursor.idx >= passLimit) {
+        const nextPass = cur.pass + 1;
+        state.bubCursor = { pass: nextPass, idx: 0, swappedInPass: false };
+        notifyToast(`🫧 Putaran ${cur.pass} selesai! Lanjut Putaran ${nextPass} dari Slot #1.`, "info");
+      }
     }
   }
 
   updateArenaHud();
   renderSeqStrip();
   broadcastSharedBoard();
+}
+
+function swapSlots(leftIdx) {
+  bubbleCursorAction(leftIdx);
 }
 
 function checkBubbleSorted() {
@@ -788,52 +921,78 @@ function renderArenaButtonsState() {
   if (btnRecipe) btnRecipe.disabled = locked;
 }
 
-function getSequentialComboBadge(lineup, idx, isDisc, isJam) {
+function getSequentialComboBadge(lineup, slotIdx, isDisc, isJam) {
   if (isDisc || isJam) return "";
-  const u = lineup[idx];
-  if (!u) return "";
+  const ordered = getSequentialOrderedSlots(lineup);
+  const stepPos = ordered.findIndex((e) => e.slotIdx === slotIdx);
+  if (stepPos === -1) return "";
+  const u = ordered[stepPos].unit;
 
-  const leftActive = lineup
-    .slice(0, idx)
-    .filter((a) => a !== null);
-  const nextPet = lineup[idx + 1] || null;
-  const prevPet = idx > 0 ? lineup[idx - 1] : null;
-  const hasBufferLeft = leftActive.some((a) =>
-    ["PATCH", "IRON_BASTION", "PLASMA_FENRIR", "KERNEL_DRAKE", "CELESTIAL_KITSUNE", "CHRONO_BAHAMUT"].includes(
-      a.rawId,
-    ),
-  );
+  const nextEntry = stepPos + 1 < ordered.length ? ordered[stepPos + 1] : null;
+  const prevEntry = stepPos > 0 ? ordered[stepPos - 1] : null;
+  const priorUnits = ordered.slice(0, stepPos).map((e) => e.unit);
+  const hasBufferBefore = priorUnits.some((a) => SEQ_BUFFER_IDS.includes(a.rawId));
 
-  if (u.rawId === "PATCH") {
-    return nextPet
-      ? `<span class="seq-combo-pill ok">🔗 +24 SRG ➔ #${idx + 2}</span>`
-      : `<span class="seq-combo-pill warn">⚠ Butuh Pet #${idx + 2}</span>`;
+  if (u.rawId === "PATCH" || u.rawId === "PULSE_WEAVER") {
+    const buffLbl = u.rawId === "PULSE_WEAVER" ? "+35 SRG & +30 PRS" : "+24 SRG";
+    return nextEntry
+      ? `<span class="seq-combo-pill ok">🔗 ${buffLbl} ➔ Aksi #${stepPos + 2}</span>`
+      : `<span class="seq-combo-pill warn">⚠ Butuh Aksi #${stepPos + 2}</span>`;
   }
   if (u.rawId === "CELESTIAL_KITSUNE") {
-    return nextPet
-      ? `<span class="seq-combo-pill ok">🔗 +77 SRG ➔ #${idx + 2}</span>`
+    return nextEntry
+      ? `<span class="seq-combo-pill ok">🔗 +77 SRG ➔ Aksi #${stepPos + 2}</span>`
       : `<span class="seq-combo-pill ok">🔗 +32 SRG Tim</span>`;
   }
-  if (u.rawId === "SHIELD") {
-    return prevPet
-      ? `<span class="seq-combo-pill ok">🔗 Perisai ➔ #${idx}</span>`
-      : `<span class="seq-combo-pill warn">⚠ Butuh Pet Kiri</span>`;
+  if (u.rawId === "SHIELD" || u.rawId === "VANGUARD_RHINO") {
+    const shLbl = u.rawId === "VANGUARD_RHINO" ? "Perisai +50" : "Perisai";
+    return prevEntry
+      ? `<span class="seq-combo-pill ok">🔗 ${shLbl} ➔ Aksi #${stepPos}</span>`
+      : `<span class="seq-combo-pill warn">⚠ Butuh Aksi Sebelumnya</span>`;
   }
-  if (u.rawId === "STRIKE" || u.rawId === "CRIMSON_BEHEMOTH") {
-    return hasBufferLeft
+  if (
+    u.rawId === "STRIKE" ||
+    u.rawId === "CRIMSON_BEHEMOTH" ||
+    u.rawId === "ECLIPSE_PANTHER"
+  ) {
+    return hasBufferBefore
       ? `<span class="seq-combo-pill ok">🔗 Kritis Siap!</span>`
       : "";
   }
-  if (["HOOK", "STORM_TALON", "AEGIS_LEVIATHAN", "KERNEL_DRAKE", "TEMPEST_ROC"].includes(u.rawId)) {
-    return nextPet
-      ? `<span class="seq-combo-pill ok">🔗 Picu ➔ #${idx + 2}</span>`
-      : `<span class="seq-combo-pill warn">⚠ Butuh Pet #${idx + 2}</span>`;
+  if (
+    [
+      "HOOK",
+      "STORM_TALON",
+      "AEGIS_LEVIATHAN",
+      "ARCANE_SERAPH",
+      "KERNEL_DRAKE",
+      "SOVEREIGN_AEGIS",
+      "TEMPEST_ROC",
+    ].includes(u.rawId)
+  ) {
+    return nextEntry
+      ? `<span class="seq-combo-pill ok">🔗 Picu ➔ Aksi #${stepPos + 2}</span>`
+      : `<span class="seq-combo-pill warn">⚠ Butuh Aksi #${stepPos + 2}</span>`;
   }
-  if (["PULSE", "SOLAR_PHOENIX", "ASTRAL_SIMURGH"].includes(u.rawId)) {
-    const perLeft = u.rawId === "ASTRAL_SIMURGH" ? 45 : u.rawId === "SOLAR_PHOENIX" ? 30 : 18;
-    return leftActive.length > 0
-      ? `<span class="seq-combo-pill ok">🔗 +${leftActive.length * perLeft} SRG (${leftActive.length} kiri)</span>`
-      : `<span class="seq-combo-pill warn">⚠ Lebih kuat di kanan</span>`;
+  if (
+    ["PULSE", "VOLTAIC_RAPTOR", "SOLAR_PHOENIX", "NOVA_VALIANT", "ASTRAL_SIMURGH"].includes(
+      u.rawId,
+    )
+  ) {
+    const perBefore =
+      u.rawId === "ASTRAL_SIMURGH"
+        ? 45
+        : u.rawId === "NOVA_VALIANT"
+          ? 35
+          : u.rawId === "SOLAR_PHOENIX"
+            ? 30
+            : 18;
+    if (priorUnits.length > 0) {
+      return `<span class="seq-combo-pill ok">🔗 +${priorUnits.length * perBefore} SRG (${priorUnits.length} sblm)</span>`;
+    }
+    return u.rawId === "VOLTAIC_RAPTOR" && nextEntry
+      ? `<span class="seq-combo-pill ok">🔗 +14 SRG ➔ Aksi #${stepPos + 2}</span>`
+      : `<span class="seq-combo-pill warn">⚠ Lebih kuat di Aksi akhir</span>`;
   }
   return "";
 }
@@ -841,17 +1000,24 @@ function getSequentialComboBadge(lineup, idx, isDisc, isJam) {
 function renderSeqStrip() {
   const strip = document.getElementById("seqStrip");
   const locked = state.arenaPhase === "BATTLE" || state.myReady;
+  const ordered = normalizeExecOrders(state.lineup);
   const { disconnected, jammed } = getSlotStatusMap(state.lineup);
+  const cursor = getActiveBubbleCursorState(state.lineup);
+  const totalActive = ordered.length;
   let html = "";
 
   for (let i = 0; i < 5; i++) {
     const u = state.lineup[i];
+    const inActiveCursor =
+      cursor.mode !== "DONE" && (i === cursor.idx || i === cursor.idx + 1);
+
     if (u) {
       const rar = RARITY_CONFIG[u.rarity] || RARITY_CONFIG.BASIC;
       let cls = "";
       if (u.rarity === "LEGENDARY") cls = "legend-slot";
       else if (u.rarity === "EPIC") cls = "epic-slot";
       else if (u.rarity === "RARE") cls = "sig-slot";
+      if (inActiveCursor) cls += " cursor-pair-slot";
 
       const isDisc = disconnected[i];
       const isJam = jammed[i];
@@ -864,19 +1030,26 @@ function renderSeqStrip() {
           ? `<span class="slot-status-alert">⚠ MACET</span>`
           : getSequentialComboBadge(state.lineup, i, isDisc, isJam);
 
+      const orderVal = u.execOrder || 1;
+
       html += `
         <div class="seq-slot ${cls}" style="${isDisc || isJam ? "border-color:var(--red);" : ""}">
           <div class="slot-head-row">
-            <span class="order-tag">#${i + 1}</span>
+            <span class="order-tag">Slot #${i + 1}</span>
             <span class="slot-rarity-tag" style="color:${rar.color};">${rar.label}</span>
             <span class="cs-tag">CS:${u.cs}</span>
           </div>
           <div class="craft-trigger slot-pet-row" onmouseenter="showCraftPopover('${u.rawId}', event, false)" onmouseleave="hideCraftPopover(false)">
             <img src="${u.sprite}" alt="${u.name}" class="pet-slot-img" />
             <div class="slot-pet-meta">
-              <div class="slot-pet-name" style="color:${u.color};" title="${u.name}">${u.name}</div>
+              <div class="slot-pet-name" style="color:${rar.color};" title="${u.name}">${u.name}</div>
               <div class="slot-pet-stats">HP:${u.hp} • SRG:${u.atk}</div>
             </div>
+          </div>
+          <div class="slot-seq-row">
+            <button type="button" class="seq-step-btn" ${locked || orderVal <= 1 ? "disabled" : ""} title="Majukan ke Aksi lebih awal" onclick="shiftExecOrder(${i}, -1)">◀</button>
+            <span class="seq-step-pill">Aksi #${orderVal}</span>
+            <button type="button" class="seq-step-btn" ${locked || orderVal >= totalActive ? "disabled" : ""} title="Undurkan ke Aksi berikutnya" onclick="shiftExecOrder(${i}, 1)">▶</button>
           </div>
           <p class="slot-desc" title="${u.desc}">${u.desc}</p>
           <div class="slot-status-row">${statusBadgeHtml}</div>
@@ -888,10 +1061,11 @@ function renderSeqStrip() {
       `;
     } else {
       const hasPetAfter = state.lineup.slice(i + 1).some(Boolean);
+      const emptyCls = inActiveCursor ? "cursor-pair-slot" : "";
       html += `
-        <div class="seq-slot empty-slot" style="border-style:dashed; ${hasPetAfter ? "border-color:var(--red); opacity:0.85;" : "opacity:0.5;"}">
+        <div class="seq-slot empty-slot ${emptyCls}" style="border-style:dashed; ${hasPetAfter ? "border-color:var(--red); opacity:0.85;" : "opacity:0.5;"}">
           <div class="slot-head-row">
-            <span class="order-tag">#${i + 1}</span>
+            <span class="order-tag">Slot #${i + 1}</span>
           </div>
           <div class="slot-empty-body" style="color:${hasPetAfter ? "#fca5a5" : "var(--muted)"};">
             ${hasPetAfter ? "⛔ Slot Kosong!<br/>Rantai Putus" : "Slot Pet Kosong"}
@@ -908,17 +1082,40 @@ function renderSeqStrip() {
         if (leftU.cs > rightU.cs) {
           cmpHtml = `<span class="cmp-pill cmp-bad">${leftU.cs} &gt; ${rightU.cs}</span>`;
         } else if (leftU.cs === rightU.cs) {
-          cmpHtml = `<span class="cmp-pill cmp-tie" title="CS sama! Pilih urutan Sequential terbaik dengan ⇄">${leftU.cs} = ${rightU.cs}</span>`;
+          cmpHtml = `<span class="cmp-pill cmp-tie">${leftU.cs} = ${rightU.cs}</span>`;
         } else {
           cmpHtml = `<span class="cmp-pill cmp-ok">${leftU.cs} ≤ ${rightU.cs}</span>`;
         }
       } else if (!leftU && rightU) {
         cmpHtml = `<span class="cmp-pill cmp-bad">PUTUS</span>`;
       }
+
+      const isCursorPair = cursor.mode !== "DONE" && i === cursor.idx;
+      let btnIcon = "🔒";
+      let btnTitle = "Bubble Sort selesai atau kursor belum sampai sini";
+      let btnCls = "swap-btn";
+      let canClick = !locked && isCursorPair;
+
+      if (cursor.mode === "DONE") {
+        btnIcon = "✓";
+        btnCls += " done";
+      } else if (isCursorPair) {
+        if (cursor.mode === "GAP" || (leftU && rightU && leftU.cs > rightU.cs)) {
+          btnIcon = "⇄";
+          btnCls += " active-swap";
+          btnTitle = cursor.mode === "GAP" ? "Rapatkan Pet ke kiri (⇄)" : "Tukar CS kiri > CS kanan (⇄)";
+        } else {
+          btnIcon = "➔";
+          btnCls += " active-keep";
+          btnTitle = "Sudah memenuhi ≤ — Lanjut cek pasangan berikutnya (➔)";
+        }
+      }
+
       html += `
-        <div class="swap-zone">
+        <div class="swap-zone ${isCursorPair ? "cursor-active" : ""}">
+          ${isCursorPair ? `<span class="cursor-pass-tag">P${cursor.pass}</span>` : ""}
           ${cmpHtml}
-          <button class="swap-btn" ${locked ? "disabled" : ""} onclick="swapSlots(${i})">⇄</button>
+          <button class="${btnCls}" ${canClick ? "" : "disabled"} title="${btnTitle}" onclick="bubbleCursorAction(${i})">${btnIcon}</button>
         </div>
       `;
     }
@@ -928,28 +1125,37 @@ function renderSeqStrip() {
   const sorted = checkBubbleSorted();
   const seqInfo = evaluateLineupSequential(state.lineup);
   const anyDisc = disconnected.some(Boolean);
-  const anyJam = jammed.some(Boolean);
   const banner = document.getElementById("hintStrip");
   const msg = document.getElementById("hintMessage");
   const od = document.getElementById("overdriveStatus");
 
+  const chainHtml = ordered.length
+    ? ordered
+        .map((e, idx) => `<span style="color:${getRarityColor(e.unit.rarity)}; font-weight:800;">#${idx + 1} ${e.unit.name}</span>`)
+        .join(" ➔ ")
+    : "-";
+
   if (sorted) {
     banner.classList.add("sorted");
-    const seqTip =
-      seqInfo.score < 100
-        ? ` • <span style="color:var(--gold);">Cek posisi peran / CS sama!</span>`
-        : "";
-    msg.innerHTML = `✅ <strong>Barisan Rapat &amp; CS Terurut</strong> • Sinergi Sequential: <strong>${seqInfo.score}%</strong>${seqTip}`;
+    msg.innerHTML = `✅ <strong>Bubble Sort Selesai</strong> • 🔗 <strong>Alur Aksi Sequential:</strong> ${chainHtml} <span style="color:var(--muted);">(${seqInfo.score}%)</span>`;
     od.style.color = "#22c55e";
     od.innerText = "🔥 OVERDRIVE AKTIF (+35% SRG & +40 Perisai)";
   } else {
     banner.classList.remove("sorted");
     if (anyDisc) {
-      msg.innerHTML = `⛔ <strong>Barisan Terputus!</strong> Geser Pet dengan <code>⇄</code> agar rapat mulai dari <code>#1</code> tanpa slot kosong!`;
-    } else if (anyJam) {
-      msg.innerHTML = `⚠️ <strong>CS Belum Terurut!</strong> Pet bertanda <code>⚠ MACET</code> akan dilewati saat bertarung!`;
+      msg.innerHTML = `⛔ <strong>Barisan Terputus!</strong> Klik <code>⇄</code> di kursor <code>Slot #${cursor.idx + 1}</code> agar rapat! • 🔗 Aksi: ${chainHtml}`;
+    } else if (cursor.mode === "PASS") {
+      const lPet = state.lineup[cursor.idx];
+      const rPet = state.lineup[cursor.idx + 1];
+      const actionHint =
+        lPet && rPet && lPet.cs > rPet.cs
+          ? `<code>${lPet.cs} &gt; ${rPet.cs}</code> ➔ Klik <code>⇄</code> Tukar!`
+          : lPet && rPet
+            ? `<code>${lPet.cs} ≤ ${rPet.cs}</code> ➔ Klik <code>➔</code> Lanjut!`
+            : "";
+      msg.innerHTML = `🫧 <strong>Bubble Sort Putaran ${cursor.pass} (Kiri➔Kanan):</strong> Bandingkan <code>Slot #${cursor.idx + 1}</code> &amp; <code>#${cursor.idx + 2}</code> (${actionHint}) • 🔗 Aksi: ${chainHtml}`;
     } else {
-      msg.innerHTML = `🫧 <strong>Bubble Sort:</strong> Rekrut min. 2 Pet berurutan &amp; urutkan <code>CS</code> Kecil ➔ Besar`;
+      msg.innerHTML = `🫧 <strong>Bubble Sort:</strong> Rekrut min. 2 Pet lalu susun <strong>Aksi #1 ➔ #5</strong> • 🔗 Aksi: ${chainHtml}`;
     }
     od.style.color = "#f59e0b";
     od.innerText = "❄️ OVERDRIVE: TERKUNCI";
@@ -982,7 +1188,7 @@ function updateArenaHud() {
   const livesEl = document.getElementById("hudLivesWrap");
   const livesVal = document.getElementById("hudLives");
   if (livesEl && livesVal) {
-    if (state.gameMode === "SOLO" && AI_DIFFICULTIES[state.aiDifficulty].maxLives > 0) {
+    if (state.gameMode !== "PVP" && AI_DIFFICULTIES[state.aiDifficulty].maxLives > 0) {
       livesEl.style.display = "inline";
       livesVal.innerText = `${state.livesLeft}/${AI_DIFFICULTIES[state.aiDifficulty].maxLives}`;
     } else {

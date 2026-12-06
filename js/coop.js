@@ -363,6 +363,15 @@ if (localTabChannel) {
   };
 }
 
+function getLobbySubModeSummary(subMode) {
+  const diff = AI_DIFFICULTIES[state.aiDifficulty] || AI_DIFFICULTIES.normal;
+  if (subMode === "COOP") {
+    const livesTxt = diff.maxLives > 0 ? ` • ${diff.maxLives} Kesempatan` : " • Bebas Ulang";
+    return `Co-op ${diff.label} (${diff.stageCount} Tahap${livesTxt})`;
+  }
+  return "Duel 1v1 • 9 Ronde (Target 5 Menang)";
+}
+
 function selectMultiSubMode(subMode) {
   SFX.click();
   state.multiSubMode = subMode;
@@ -373,13 +382,27 @@ function selectMultiSubMode(subMode) {
   document
     .getElementById("subModePvp")
     .classList.toggle("active", subMode === "PVP");
+  const pickerWrap = document.getElementById("coopDiffPickerWrap");
+  if (pickerWrap) {
+    pickerWrap.style.display = subMode === "COOP" ? "block" : "none";
+  }
   const diffInfo = document.getElementById("lobbyAiDiffLabel");
   if (diffInfo) {
-    diffInfo.innerText =
-      subMode === "COOP" ? "Co-op 5 Tahap Seimbang" : "Duel 1v1 • 5 Ronde";
+    diffInfo.innerText = getLobbySubModeSummary(subMode);
   }
   if (state.partner.connected && state.coopRole === "HOST") {
-    sendPeer({ type: "SET_SUBMODE", subMode });
+    sendPeer({ type: "SET_SUBMODE", subMode, aiDifficulty: state.aiDifficulty });
+  }
+}
+
+function selectCoopDifficulty(diffId) {
+  if (state.partner.connected && state.coopRole === "GUEST") {
+    notifyToast("Hanya Tuan Rumah (Pemain 1) yang dapat mengubah kesulitan Co-op.", "warn");
+    return;
+  }
+  selectAiDifficulty(diffId);
+  if (state.partner.connected && state.coopRole === "HOST") {
+    sendPeer({ type: "SET_DIFFICULTY", aiDifficulty: diffId });
   }
 }
 
@@ -618,11 +641,12 @@ function handleIncomingCoopMessage(msg) {
     state.partner.connected = true;
     state.partner.name = msg.name || "Teman";
     if (msg.cmd) state.partner.cmd = msg.cmd;
+    if (msg.aiDifficulty && state.coopRole === "GUEST") {
+      if (typeof applyDifficultyUi === "function") applyDifficultyUi(msg.aiDifficulty);
+      else state.aiDifficulty = msg.aiDifficulty;
+    }
     if (msg.subMode && state.coopRole === "GUEST") {
       selectMultiSubMode(msg.subMode);
-    }
-    if (msg.aiDifficulty && state.coopRole === "GUEST") {
-      state.aiDifficulty = msg.aiDifficulty;
     }
 
     const statusEl = document.getElementById("coopConnStatus");
@@ -655,10 +679,20 @@ function handleIncomingCoopMessage(msg) {
     }
   }
 
-    if (msg.type === "SET_SUBMODE" && state.coopRole === "GUEST") {
+  if (msg.type === "SET_SUBMODE" && state.coopRole === "GUEST") {
+    if (msg.aiDifficulty) {
+      if (typeof applyDifficultyUi === "function") applyDifficultyUi(msg.aiDifficulty);
+      else state.aiDifficulty = msg.aiDifficulty;
+    }
     selectMultiSubMode(msg.subMode);
-    if (msg.aiDifficulty) state.aiDifficulty = msg.aiDifficulty;
     notifyToast(`Tuan Rumah memilih mode: ${msg.subMode === "COOP" ? "Co-op" : "Duel 1v1"}`, "info");
+  }
+
+  if (msg.type === "SET_DIFFICULTY" && state.coopRole === "GUEST" && msg.aiDifficulty) {
+    if (typeof applyDifficultyUi === "function") applyDifficultyUi(msg.aiDifficulty);
+    else state.aiDifficulty = msg.aiDifficulty;
+    const diff = AI_DIFFICULTIES[state.aiDifficulty] || AI_DIFFICULTIES.normal;
+    notifyToast(`Tuan Rumah mengubah kesulitan Co-op: ${diff.label} (${diff.stageCount} Tahap)`, "info");
   }
 
   if (msg.type === "SYNC_BOARD" && state.gameMode === "COOP") {
@@ -666,6 +700,7 @@ function handleIncomingCoopMessage(msg) {
     if (typeof msg.coins === "number") state.coins = msg.coins;
     state.totalSwaps = msg.totalSwaps;
     state.optimalSwaps = msg.optimalSwaps;
+    if (msg.bubCursor) state.bubCursor = msg.bubCursor;
     if (msg.trackedRecipeId !== undefined) {
       state.trackedRecipeId = msg.trackedRecipeId;
     }
@@ -704,6 +739,7 @@ function handleIncomingCoopMessage(msg) {
     state.partner.ready = false;
     state.stageIdx = msg.stageIdx;
     state.coins = msg.coins;
+    if (typeof msg.livesLeft === "number") state.livesLeft = msg.livesLeft;
     state.battlesWon = msg.battlesWon;
     if (typeof msg.seqBattleScoreSum === "number") {
       state.seqBattleScoreSum = msg.seqBattleScoreSum;
@@ -806,6 +842,7 @@ function broadcastSharedBoard() {
     coins: state.coins,
     totalSwaps: state.totalSwaps,
     optimalSwaps: state.optimalSwaps,
+    bubCursor: state.bubCursor,
     trackedRecipeId: state.trackedRecipeId,
     trackedPetIds: state.trackedPetIds,
   });

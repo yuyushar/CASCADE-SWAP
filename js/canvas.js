@@ -131,9 +131,49 @@ function spawnFloatText(x, y, text, color) {
   state.floatTexts.push({ x, y, text, color, life: 36 });
 }
 
-function drawHumanCommander(x, y, cmdObj, label, sub, bob, assistFlash, flipX = false) {
+function drawHumanCommander(
+  x,
+  y,
+  cmdObj,
+  label,
+  sub,
+  bob,
+  assistFlash,
+  flipX = false,
+  outlineColor = "",
+  badgeText = "",
+) {
   ctx.save();
   ctx.translate(x, y + bob);
+
+  if (outlineColor) {
+    ctx.save();
+    ctx.shadowColor = outlineColor;
+    ctx.shadowBlur = 14;
+    ctx.fillStyle =
+      outlineColor === "#38bdf8"
+        ? "rgba(56, 189, 248, 0.14)"
+        : "rgba(239, 68, 68, 0.14)";
+    ctx.strokeStyle = outlineColor;
+    ctx.lineWidth = 3;
+    drawRoundedRect(-42, -60, 84, 108, 14);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    if (badgeText) {
+      ctx.save();
+      ctx.fillStyle = outlineColor;
+      drawRoundedRect(-26, -77, 52, 16, 6);
+      ctx.fill();
+      ctx.fillStyle = outlineColor === "#38bdf8" ? "#040811" : "#ffffff";
+      ctx.font = "bold 9.5px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(badgeText, 0, -68.5);
+      ctx.restore();
+    }
+  }
 
   if (assistFlash > 0) {
     ctx.strokeStyle = "#fde047";
@@ -155,14 +195,14 @@ function drawHumanCommander(x, y, cmdObj, label, sub, bob, assistFlash, flipX = 
   }
   ctx.restore();
 
-  ctx.fillStyle = "#f8fafc";
+  ctx.fillStyle = outlineColor || "#f8fafc";
   ctx.font = "bold 11px Segoe UI, sans-serif";
   ctx.textAlign = "center";
-  ctx.fillText(label, 0, 56);
+  ctx.fillText(label, 0, 58);
   if (sub) {
-    ctx.fillStyle = "#cbd5e1";
+    ctx.fillStyle = outlineColor === "#38bdf8" ? "#bae6fd" : outlineColor === "#ef4444" ? "#fecaca" : "#cbd5e1";
     ctx.font = "10px Segoe UI, sans-serif";
-    ctx.fillText(sub, 0, 68);
+    ctx.fillText(sub, 0, 70);
   }
   ctx.restore();
 }
@@ -215,6 +255,7 @@ function drawUnitSprite(
   castGlow = 0,
   castColor = "#34d399",
   guardGlow = 0,
+  nameColor = "#f8fafc",
 ) {
   ctx.save();
   ctx.translate(x, y + bob);
@@ -358,7 +399,7 @@ function drawUnitSprite(
     ctx.fillText(jamReason, 0, -60);
   }
 
-  ctx.fillStyle = "#f8fafc";
+  ctx.fillStyle = nameColor || "#f8fafc";
   ctx.font = "bold 11px Segoe UI, sans-serif";
   ctx.textAlign = "center";
   ctx.fillText(name, 0, 42);
@@ -432,31 +473,35 @@ function renderLoop() {
     );
 
     // DEK KOMANDAN DI KIRI
+    const isPvpPrep = state.gameMode === "PVP";
     ctx.fillStyle = "rgba(15, 23, 42, 0.68)";
-    ctx.strokeStyle = "rgba(245, 158, 11, 0.45)";
-    ctx.lineWidth = 1.5;
-    drawRoundedRect(18, 60, 122, state.gameMode === "COOP" ? 320 : 175, 12);
+    ctx.strokeStyle = isPvpPrep ? "#38bdf8" : "rgba(245, 158, 11, 0.45)";
+    ctx.lineWidth = isPvpPrep ? 2.2 : 1.5;
+    drawRoundedRect(18, 60, 122, state.gameMode === "COOP" ? 320 : 192, 12);
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = "#fbbf24";
+    ctx.fillStyle = isPvpPrep ? "#38bdf8" : "#fbbf24";
     ctx.font = "bold 10px Segoe UI, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText("DEK KOMANDAN", 79, 78);
+    ctx.fillText(isPvpPrep ? "DEK KAMU" : "DEK KOMANDAN", 79, 78);
 
     drawHumanCommander(
       79,
-      146,
+      160,
       state.cmd,
       state.cmd.name,
       `${state.studentName}`,
       Math.sin(animTick) * 2,
       0,
+      false,
+      isPvpPrep ? "#38bdf8" : "",
+      isPvpPrep ? "KAMU" : "",
     );
 
     if (state.gameMode === "COOP" && state.partner.connected) {
       drawHumanCommander(
         79,
-        296,
+        304,
         state.partner.cmd,
         state.partner.cmd.name,
         `${state.partner.name} (${state.partner.ready ? "SIAP" : "Atur"})`,
@@ -476,14 +521,14 @@ function renderLoop() {
           : jammed[i]
             ? "⚠ MACET"
             : "";
-        const petRarLabel = (RARITY_CONFIG[pet.rarity] || RARITY_CONFIG.BASIC).label;
+        const petRarColor = getRarityColor(pet.rarity);
         drawUnitSprite(
           pos.x,
           pos.y,
           pet.sprite,
           pet.color,
-          `#${i + 1} ${pet.name}`,
-          `CS:${pet.cs} | ${petRarLabel}`,
+          `${pet.name}`,
+          `Slot #${i + 1} • Aksi #${pet.execOrder || i + 1} • CS:${pet.cs}`,
           false,
           Math.sin(animTick + i) * 3,
           pet.hp,
@@ -493,6 +538,10 @@ function renderLoop() {
           0,
           false,
           badge,
+          0,
+          pet.color,
+          0,
+          petRarColor,
         );
       } else {
         ctx.strokeStyle = "rgba(148, 163, 184, 0.3)";
@@ -508,12 +557,12 @@ function renderLoop() {
       }
     }
 
-    // TARGET MUSUH / LAWAN PVP DI SISI KANAN (Dengan Icon Musuh Jelas, Anti-Overlap!)
+    // TARGET MUSUH / LAWAN PVP DI SISI KANAN (Dengan Outline Merah untuk Lawan!)
     if (state.gameMode === "PVP") {
       ctx.fillStyle = "rgba(24, 14, 30, 0.78)";
-      ctx.strokeStyle = "#f59e0b";
-      ctx.lineWidth = 1.5;
-      drawRoundedRect(690, 120, 380, 175, 12);
+      ctx.strokeStyle = "#ef4444";
+      ctx.lineWidth = 2;
+      drawRoundedRect(690, 108, 380, 198, 12);
       ctx.fill();
       ctx.stroke();
 
@@ -526,12 +575,14 @@ function renderLoop() {
         Math.sin(animTick + 1) * 2,
         0,
         true,
+        "#ef4444",
+        "LAWAN",
       );
 
-      ctx.fillStyle = "#fde047";
+      ctx.fillStyle = "#fca5a5";
       ctx.font = "bold 12px Segoe UI, sans-serif";
       ctx.textAlign = "left";
-      ctx.fillText(`LAWAN DUEL 1V1`, 712, 148);
+      ctx.fillText(`LAWAN DUEL 1V1`, 712, 140);
       ctx.fillStyle = state.partner.ready ? "#22c55e" : "#f59e0b";
       ctx.font = "bold 13px Segoe UI, sans-serif";
       ctx.fillText(
@@ -542,7 +593,7 @@ function renderLoop() {
       ctx.fillStyle = "#e2e8f0";
       ctx.font = "12px Segoe UI, sans-serif";
       ctx.fillText(
-        `Skor (5 Ronde): Kamu ${state.pvpMyWins} — ${state.pvpPartnerWins} Lawan`,
+        `Skor (9 Ronde): Kamu ${state.pvpMyWins} — ${state.pvpPartnerWins} Lawan`,
         712,
         214,
       );
@@ -608,6 +659,8 @@ function renderLoop() {
       Math.sin(animTick) * 2,
       state.cmdAssistFlash,
       false,
+      amHost ? "#38bdf8" : "#ef4444",
+      amHost ? "KAMU" : "LAWAN",
     );
     drawHumanCommander(
       1028,
@@ -618,6 +671,8 @@ function renderLoop() {
       Math.sin(animTick + 1) * 2,
       state.partnerAssistFlash,
       true,
+      amHost ? "#ef4444" : "#38bdf8",
+      amHost ? "LAWAN" : "KAMU",
     );
 
     const leftTeam = state._pvpRenderLeft || [];
@@ -637,9 +692,9 @@ function renderLoop() {
           pos.y + lu.drawLungeY,
           lu.sprite,
           lu.color,
-          `#${i + 1} ${lu.name}`,
-          `CS:${lu.cs} | SRG:${lu.atk}`,
-          false,
+          `${lu.name}`,
+          `Aksi #${lu.execOrder || i + 1} • CS:${lu.cs} | SRG:${lu.atk}`,
+          !amHost,
           Math.sin(animTick + i) * 3,
           lu.hp,
           lu.maxHp,
@@ -651,6 +706,7 @@ function renderLoop() {
           lu.castGlow || 0,
           lu.castColor || lu.color,
           lu.guardGlow || 0,
+          getRarityColor(lu.rarity),
         );
       }
 
@@ -667,9 +723,9 @@ function renderLoop() {
           pos.y + ru.drawLungeY,
           ru.sprite,
           ru.color,
-          `#${i + 1} ${ru.name}`,
-          `CS:${ru.cs} | SRG:${ru.atk}`,
-          true,
+          `${ru.name}`,
+          `Aksi #${ru.execOrder || i + 1} • CS:${ru.cs} | SRG:${ru.atk}`,
+          amHost,
           Math.sin(animTick + i + 1) * 3,
           ru.hp,
           ru.maxHp,
@@ -681,6 +737,7 @@ function renderLoop() {
           ru.castGlow || 0,
           ru.castColor || ru.color,
           ru.guardGlow || 0,
+          getRarityColor(ru.rarity),
         );
       }
     }
@@ -749,8 +806,8 @@ function renderLoop() {
         pos.y + u.drawLungeY,
         u.sprite,
         u.color,
-        `#${i + 1} ${u.name}`,
-        `CS:${u.cs} | SRG:${u.atk}`,
+        `${u.name}`,
+        `Aksi #${u.execOrder || i + 1} • CS:${u.cs} | SRG:${u.atk}`,
         false,
         bob,
         u.hp,
@@ -763,6 +820,7 @@ function renderLoop() {
         u.castGlow || 0,
         u.castColor || u.color,
         u.guardGlow || 0,
+        getRarityColor(u.rarity),
       );
     }
 
