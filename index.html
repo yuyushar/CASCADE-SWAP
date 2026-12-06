@@ -1,0 +1,1463 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <title>CASCADE//SWAP: Aethel Protocol</title>
+
+    <!-- Stylesheets -->
+    <link rel="stylesheet" href="css/base.css" />
+    <link rel="stylesheet" href="css/screens.css" />
+    <link rel="stylesheet" href="css/modals.css" />
+
+    <!-- PeerJS untuk Koneksi Real-Time P2P (Co-op & PvP Room) -->
+    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  </head>
+  <body>
+    <!-- CUSTOM TOAST NOTIFICATION STACK & CRAFTING INSPECTOR POPOVER -->
+    <div id="toastStack" class="toast-stack"></div>
+    <div id="craftPopover" class="craft-popover" aria-hidden="true"></div>
+
+    <!-- =========================================================
+         HALAMAN 1: MAIN MENU
+         ========================================================= -->
+    <div id="screen-menu" class="screen active">
+      <div class="menu-hero">
+        <div
+          style="
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+          "
+        >
+          <div>
+            <span
+              style="
+                font-size: 0.74rem;
+                color: var(--gold);
+                font-weight: 800;
+                letter-spacing: 1px;
+              "
+              >DESAIN MEDIA INTERAKTIF • SMK PPLG</span
+            >
+            <h1 class="menu-title">CASCADE//SWAP</h1>
+            <p style="font-size: 0.85rem; color: var(--muted); margin-top: 2px">
+              Strategi Dek Pet — Algoritma Sequential &amp; Bubble Sort
+            </p>
+          </div>
+          <div style="display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end">
+            <button
+              class="btn btn-slate btn-sm mute-toggle-btn"
+              onclick="toggleMute()"
+              title="Musik &amp; Suara"
+            >
+              🔊
+            </button>
+            <button
+              class="btn btn-slate btn-sm"
+              onclick="toggleFullScreen()"
+              title="Layar Penuh"
+            >
+              ⛶
+            </button>
+          </div>
+        </div>
+
+        <div class="name-class-grid" style="margin-top: 18px">
+          <div>
+            <label
+              style="
+                font-size: 0.78rem;
+                color: var(--muted);
+                display: block;
+                margin-bottom: 4px;
+              "
+              >Nama Lengkap Siswa <span style="color: var(--red)">*</span></label
+            >
+            <input
+              type="text"
+              id="inputStudentName"
+              placeholder="Masukkan namamu..."
+              autofocus
+              onfocus="if (typeof AudioCore !== 'undefined') AudioCore.unlock();"
+              oninput="if (typeof AudioCore !== 'undefined') AudioCore.unlock();"
+            />
+            <span
+              style="
+                font-size: 0.71rem;
+                color: var(--gold);
+                display: block;
+                margin-top: 4px;
+              "
+              >* Wajib diisi sebelum masuk ke materi &amp; arena.</span
+            >
+          </div>
+          <div>
+            <label
+              style="
+                font-size: 0.78rem;
+                color: var(--muted);
+                display: block;
+                margin-bottom: 4px;
+              "
+              >Kelas <span style="color: var(--red)">*</span></label
+            >
+            <select id="inputStudentClass">
+              <option value="X PPLG A">X PPLG A</option>
+              <option value="X PPLG B">X PPLG B</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- TINGKAT KESULITAN (Khusus Mode Lawan AI) -->
+        <div style="margin-top: 16px">
+          <label style="font-size: 0.78rem; color: var(--muted); display: block"
+            >Tingkat Kesulitan Pertarungan <span style="color: var(--accent)">(Khusus Mode Lawan AI)</span>:</label
+          >
+          <div class="diff-pill-row">
+            <button
+              type="button"
+              id="diffPill-normal"
+              class="diff-pill active"
+              onclick="selectAiDifficulty('normal')"
+            >
+              <strong style="font-size: 0.84rem; color: var(--accent)"
+                >🛡️ Normal (5 Tahap)</strong
+              >
+              <div style="font-size: 0.71rem; margin-top: 2px">
+                Ulang bebas • 14 Koin awal
+              </div>
+            </button>
+            <button
+              type="button"
+              id="diffPill-hard"
+              class="diff-pill"
+              onclick="selectAiDifficulty('hard')"
+            >
+              <strong style="font-size: 0.84rem; color: var(--gold)"
+                >⚡ Sulit (6 Tahap)</strong
+              >
+              <div style="font-size: 0.71rem; margin-top: 2px">
+                4 Kesempatan • Musuh +11%/tahap &amp; Perisai Pulih • -2 Koin
+              </div>
+            </button>
+            <button
+              type="button"
+              id="diffPill-nightmare"
+              class="diff-pill"
+              onclick="selectAiDifficulty('nightmare')"
+            >
+              <strong style="font-size: 0.84rem; color: var(--red)"
+                >🔥 Taktis (7 Tahap)</strong
+              >
+              <div style="font-size: 0.71rem; margin-top: 2px">
+                3 Kesempatan • 5 Musuh + Mengamuk &amp; Serangan Area Bos • -4 Koin
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <!-- PILIH MODE BERMAIN -->
+        <div style="margin-top: 16px">
+          <label style="font-size: 0.78rem; color: var(--muted); display: block"
+            >Pilih Mode Bermain:</label
+          >
+          <div class="mode-switch">
+            <button
+              type="button"
+              class="mode-card"
+              onclick="enterModeFlow('SOLO')"
+            >
+              <strong style="color: var(--accent); font-size: 0.96rem"
+                >🤖 Lawan AI</strong
+              >
+              <p
+                style="font-size: 0.76rem; color: var(--muted); margin-top: 4px"
+              >
+                Hadapi 5–7 gelombang Virus AI sesuai tingkat kesulitan pilihanmu.
+              </p>
+              <span
+                style="
+                  display: inline-block;
+                  margin-top: 8px;
+                  font-size: 0.74rem;
+                  font-weight: 800;
+                  color: var(--accent);
+                "
+                >Masuk Mode Lawan AI ➔</span
+              >
+            </button>
+
+            <button
+              type="button"
+              class="mode-card"
+              onclick="enterModeFlow('COOP')"
+            >
+              <strong style="color: var(--green); font-size: 0.96rem"
+                >🌐 Ruang Bersama (Co-op / Duel 1v1)</strong
+              >
+              <p
+                style="font-size: 0.76rem; color: var(--muted); margin-top: 4px"
+              >
+                Co-op satu tim (5 Tahap seimbang) atau Duel 1v1 dengan dek terpisah!
+              </p>
+              <span
+                style="
+                  display: inline-block;
+                  margin-top: 8px;
+                  font-size: 0.74rem;
+                  font-weight: 800;
+                  color: var(--green);
+                "
+                >Buka Ruang Bersama ➔</span
+              >
+            </button>
+          </div>
+        </div>
+
+        <div
+          style="
+            margin-top: 14px;
+            padding: 9px 12px;
+            background: rgba(56, 189, 248, 0.08);
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            border-radius: 9px;
+            font-size: 0.76rem;
+            color: var(--muted);
+            line-height: 1.45;
+          "
+        >
+          ℹ️ <strong style="color: var(--accent)">Info Penilaian:</strong>
+          Setelah menuntaskan seluruh Tahap atau Ronde, ada
+          <strong>7 Soal Evaluasi</strong> berbasis materi dan permainan. Nilai
+          akhir dihitung dari <strong>Kuis (55%)</strong> +
+          <strong>Bubble Sort (15%)</strong> +
+          <strong>Sequential (10%)</strong> +
+          <strong>Ketuntasan Arena (20%)</strong>.
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         HALAMAN 1B: RUANG BERSAMA (CO-OP & DUEL 1V1)
+         ========================================================= -->
+    <div id="screen-coop-lobby" class="screen">
+      <div class="menu-hero">
+        <div
+          style="
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 12px;
+          "
+        >
+          <div>
+            <span
+              style="font-size: 0.74rem; color: var(--green); font-weight: 800"
+              >RUANG BERSAMA • <span id="lobbyAiDiffLabel">Co-op 5 Tahap Seimbang</span></span
+            >
+            <h2 style="font-size: 1.3rem; margin-top: 2px">
+              🔗 Pilih Jenis Ruang: Co-op atau Duel 1v1
+            </h2>
+          </div>
+          <button class="btn btn-outline btn-sm" onclick="showScreen('menu')">
+            ⬅ Kembali
+          </button>
+        </div>
+
+        <div class="mode-switch" style="margin-bottom: 14px">
+          <button
+            type="button"
+            id="subModeCoop"
+            class="mode-card active"
+            onclick="selectMultiSubMode('COOP')"
+          >
+            <strong style="color: var(--green); font-size: 0.92rem"
+              >🤝 Co-op (Dek Gabung)</strong
+            >
+            <p style="font-size: 0.74rem; color: var(--muted); margin-top: 3px">
+              2 pemain berbagi 1 dek (5 slot Pet) melawan 5 Tahap AI seimbang (bebas ulang).
+            </p>
+          </button>
+          <button
+            type="button"
+            id="subModePvp"
+            class="mode-card"
+            onclick="selectMultiSubMode('PVP')"
+          >
+            <strong style="color: #fca5a5; font-size: 0.92rem"
+              >⚔️ Duel 1v1 (Dek Terpisah)</strong
+            >
+            <p style="font-size: 0.74rem; color: var(--muted); margin-top: 3px">
+              Setiap pemain merakit deknya sendiri lalu beradu selama 5 Ronde!
+            </p>
+          </button>
+        </div>
+
+        <div class="grid-2">
+          <div
+            style="
+              background: var(--panel-2);
+              padding: 14px;
+              border-radius: 10px;
+              border: 1px solid var(--border);
+            "
+          >
+            <div
+              style="
+                font-size: 0.8rem;
+                color: var(--muted);
+                margin-bottom: 8px;
+                font-weight: 700;
+              "
+            >
+              Pemain 1 (Tuan Rumah — Buat Ruang):
+            </div>
+            <button
+              class="btn btn-green"
+              style="width: 100%"
+              onclick="hostCoopRoom()"
+            >
+              📡 Buat Kode Ruang
+            </button>
+            <div
+              id="hostCodeDisplay"
+              style="
+                margin-top: 10px;
+                font-size: 1rem;
+                font-weight: 900;
+                color: var(--gold);
+                text-align: center;
+              "
+            ></div>
+          </div>
+
+          <div
+            style="
+              background: var(--panel-2);
+              padding: 14px;
+              border-radius: 10px;
+              border: 1px solid var(--border);
+            "
+          >
+            <div
+              style="
+                font-size: 0.8rem;
+                color: var(--muted);
+                margin-bottom: 8px;
+                font-weight: 700;
+              "
+            >
+              Pemain 2 (Tamu — Gabung Ruang):
+            </div>
+            <div style="display: flex; gap: 6px">
+              <input
+                type="text"
+                id="joinCodeInput"
+                placeholder="Kode 4 angka"
+                maxlength="6"
+                style="
+                  padding: 8px;
+                  font-size: 0.9rem;
+                  text-align: center;
+                  font-weight: 800;
+                "
+              />
+              <button class="btn" onclick="joinCoopRoom()">Gabung</button>
+            </div>
+          </div>
+        </div>
+
+        <div
+          id="coopConnStatus"
+          style="
+            margin-top: 14px;
+            padding: 10px 12px;
+            background: #090e1a;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            font-size: 0.82rem;
+            color: var(--gold);
+            font-weight: 700;
+          "
+        >
+          Status: Buat Ruang (P1) atau masukkan Kode Ruang teman lalu tekan Gabung (P2).
+        </div>
+
+        <div
+          style="
+            margin-top: 12px;
+            padding: 10px 12px;
+            background: rgba(34, 197, 94, 0.08);
+            border: 1px solid rgba(34, 197, 94, 0.35);
+            border-radius: 9px;
+            font-size: 0.76rem;
+            color: var(--text);
+            line-height: 1.5;
+          "
+        >
+          <strong style="color: var(--green)">📘 Cara Bermain Co-op &amp; Duel 1v1:</strong>
+          <ul style="margin: 4px 0 0 18px; color: var(--muted)">
+            <li><strong>Sambungkan Ruang:</strong> Pemain 1 menekan <em>Buat Kode Ruang</em>, lalu Pemain 2 memasukkan kode tersebut dan menekan <em>Gabung</em>.</li>
+            <li><strong>Mode Co-op:</strong> Koin &amp; 5 slot Pet dibagi bersama! Diskusikan pembelian di Toko Pet serta urutan CS agar tidak macet.</li>
+            <li><strong>Tombol Siap (2/2):</strong> Pertarungan dimulai setelah kedua pemain menekan <em>Siap Bertarung</em> (terlihat status <code>1/2</code> atau <code>2/2</code> disertai suara pengingat).</li>
+            <li><strong>Duel 1v1:</strong> Dek terpisah dan rahasia—susun barisanmu lalu beradu 5 Ronde!</li>
+          </ul>
+        </div>
+
+        <div style="margin-top: 16px; text-align: right">
+          <button
+            class="btn btn-green"
+            id="coopNextBtn"
+            disabled
+            onclick="proceedFromCoopLobby()"
+          >
+            Lanjut ke Halaman Materi ➔
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         HALAMAN 2A: MATERI PEMBELAJARAN
+         ========================================================= -->
+    <div id="screen-materi" class="screen">
+      <div class="card">
+        <div
+          style="
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 10px;
+          "
+        >
+          <div>
+            <span
+              style="font-size: 0.75rem; color: var(--accent); font-weight: 800"
+              >HALAMAN MATERI • PAHAMI KONSEP DASAR</span
+            >
+            <h2 style="font-size: 1.25rem; margin-top: 2px">
+              📖 Materi: Algoritma Sequential &amp; Bubble Sort
+            </h2>
+          </div>
+          <button class="btn btn-outline btn-sm" onclick="backFromMateri()">
+            ⬅ Kembali
+          </button>
+        </div>
+
+        <div class="materi-nav">
+          <div
+            class="step-pill active"
+            id="pill-seq"
+            onclick="switchMateriTab('seq')"
+          >
+            Slide 1: Algoritma Sequential (Runtunan)
+          </div>
+          <div class="step-pill" id="pill-bub" onclick="switchMateriTab('bub')">
+            Slide 2: Algoritma Bubble Sort (Pengurutan)
+          </div>
+        </div>
+
+        <!-- SLIDE 1: SEQUENTIAL -->
+        <div id="materi-seq">
+          <div class="grid-2">
+            <div>
+              <h3 style="color: var(--accent); font-size: 1.02rem">
+                1. Pengertian Algoritma Sequential
+              </h3>
+              <p
+                style="
+                  font-size: 0.85rem;
+                  color: var(--muted);
+                  line-height: 1.6;
+                  margin-top: 6px;
+                "
+              >
+                <strong>Sequential (Runtunan)</strong> adalah struktur algoritma
+                yang menjalankan setiap langkah
+                <strong>satu per satu secara berurutan</strong> dari awal
+                sampai akhir, tanpa ada langkah yang dilompati atau dibalik.
+              </p>
+
+              <div class="analogy-box">
+                <strong style="color: var(--gold)"
+                  >🍵 Analogi Sederhana — Membuat Teh Manis:</strong
+                ><br />
+                1) Siapkan gelas &amp; teh → 2) Tuang air panas → 3) Aduk &amp;
+                sajikan.<br />
+                Jika langkah <em>"Aduk"</em> dijalankan sebelum
+                <em>"Tuang air"</em>, hasilnya gagal! Urutan menentukan hasil.
+              </div>
+
+              <div class="pseudo-box">
+                <strong>// Pseudocode Netral (Runtunan):</strong><br />
+                MULAI<br />
+                &nbsp;&nbsp;1. Siapkan bahan (Input)<br />
+                &nbsp;&nbsp;2. Proses langkah pertama sebelum langkah kedua<br />
+                &nbsp;&nbsp;3. Hasilkan keluaran akhir (Output)<br />
+                SELESAI
+              </div>
+            </div>
+
+            <div>
+              <div
+                style="
+                  display: flex;
+                  justify-content: space-between;
+                  align-items: center;
+                  flex-wrap: wrap;
+                  gap: 10px;
+                  margin-bottom: 10px;
+                "
+              >
+                <strong style="font-size: 0.9rem; color: var(--gold)"
+                  >📊 Diagram Alur &amp; Animasi</strong
+                >
+                <button
+                  class="btn btn-green btn-sm"
+                  style="white-space: nowrap; flex-shrink: 0"
+                  onclick="playSeqFlowAnim()"
+                >
+                  ▶ Putar Animasi Alur
+                </button>
+              </div>
+              <div class="flowchart-wrap">
+                <div id="fc-0" class="fc-node fc-oval">MULAI</div>
+                <div class="fc-arrow">↓</div>
+                <div id="fc-1" class="fc-node fc-rect">
+                  Langkah 1: Siapkan Gelas &amp; Teh<br /><small
+                    style="color: var(--muted)"
+                    >(Di Permainan: Pet #1 Memberi Penguatan)</small
+                  >
+                </div>
+                <div class="fc-arrow">↓</div>
+                <div id="fc-2" class="fc-node fc-rect">
+                  Langkah 2: Tuang Air Panas<br /><small
+                    style="color: var(--muted)"
+                    >(Di Permainan: Pet #2 Menyerang dengan Penguatan)</small
+                  >
+                </div>
+                <div class="fc-arrow">↓</div>
+                <div id="fc-3" class="fc-node fc-rect">
+                  Langkah 3: Sajikan Teh<br /><small style="color: var(--muted)"
+                    >(Di Game: Pet #3 Menutup Serangan)</small
+                  >
+                </div>
+                <div class="fc-arrow">↓</div>
+                <div id="fc-4" class="fc-node fc-oval">SELESAI</div>
+              </div>
+              <p
+                id="seqFlowCaption"
+                style="
+                  font-size: 0.8rem;
+                  color: var(--accent);
+                  margin-top: 8px;
+                  font-weight: 700;
+                  text-align: center;
+                "
+              >
+                Klik "Putar Animasi Alur" untuk melihat eksekusi berurutan.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- SLIDE 2: BUBBLE SORT -->
+        <div id="materi-bub" style="display: none">
+          <div class="grid-2">
+            <div>
+              <h3 style="color: var(--purple); font-size: 1.02rem">
+                2. Pengertian Algoritma Bubble Sort
+              </h3>
+              <p
+                style="
+                  font-size: 0.85rem;
+                  color: var(--muted);
+                  line-height: 1.6;
+                  margin-top: 6px;
+                "
+              >
+                <strong>Bubble Sort</strong> mengurutkan data dengan cara
+                membandingkan
+                <strong>dua data yang bersebelahan</strong> (kiri dan kanan).
+                Untuk urutan naik (Kecil ➔ Besar), jika nilai kiri lebih besar
+                dari kanan, posisi keduanya <strong>ditukar</strong>.
+              </p>
+
+              <div
+                class="analogy-box"
+                style="border-color: rgba(168, 85, 247, 0.45)"
+              >
+                <strong style="color: var(--gold)"
+                  >🫧 Analogi Sederhana — Baris Tinggi Badan:</strong
+                ><br />
+                Bayangkan siswa berbaris. Kamu hanya boleh membandingkan
+                <strong>2 anak yang berdiri sebelahan</strong>. Anak yang lebih
+                tinggi bergeser ke kanan selangkah demi selangkah hingga barisan
+                rapi!
+              </div>
+
+              <div class="pseudo-box" style="border-left-color: var(--purple)">
+                <strong>// Pseudocode Netral (Urutan Naik):</strong><br />
+                ULANGI untuk setiap posisi bersebelahan:<br />
+                &nbsp;&nbsp;JIKA Nilai[Kiri] &gt; Nilai[Kanan] MAKA<br />
+                &nbsp;&nbsp;&nbsp;&nbsp;TUKAR posisi Nilai[Kiri] dan
+                Nilai[Kanan]<br />
+                &nbsp;&nbsp;AKHIR JIKA<br />
+                HINGGA tidak ada lagi yang perlu ditukar
+              </div>
+            </div>
+
+            <div>
+              <div
+                style="
+                  display: flex;
+                  justify-content: space-between;
+                  align-items: center;
+                  flex-wrap: wrap;
+                  gap: 6px;
+                "
+              >
+                <strong style="font-size: 0.9rem; color: var(--gold)"
+                  >🎬 Animasi Contoh Bubble Sort</strong
+                >
+                <div style="display: flex; gap: 6px">
+                  <button
+                    class="btn btn-green btn-sm"
+                    onclick="playBubbleSortAnim()"
+                  >
+                    ▶ Putar
+                  </button>
+                  <button
+                    class="btn btn-outline btn-sm"
+                    onclick="stepBubbleSortAnim()"
+                  >
+                    ⏭ 1 Langkah
+                  </button>
+                  <button
+                    class="btn btn-outline btn-sm"
+                    onclick="resetBubbleSortAnim()"
+                  >
+                    ↺ Reset
+                  </button>
+                </div>
+              </div>
+
+              <div id="bubAnimStage" class="bsort-stage"></div>
+              <div
+                id="bubAnimStatus"
+                style="
+                  font-size: 0.82rem;
+                  font-weight: 700;
+                  color: var(--gold);
+                  text-align: center;
+                "
+              ></div>
+            </div>
+          </div>
+        </div>
+
+        <div
+          style="
+            margin-top: 18px;
+            padding-top: 12px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: flex-end;
+          "
+        >
+          <button class="btn btn-green" onclick="goToTutorialPage()">
+            Hubungkan ke Game &amp; Mulai Tutorial ➔
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         HALAMAN 2B: TUTORIAL HIGHLIGHT UI GAMEPLAY + ALUR
+         ========================================================= -->
+    <div id="screen-tutorial" class="screen">
+      <div class="card">
+        <div
+          style="
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 12px;
+          "
+        >
+          <div>
+            <span
+              style="font-size: 0.75rem; color: var(--gold); font-weight: 800"
+              >HALAMAN PANDUAN • SOROTAN TAMPILAN &amp; ALUR BERMAIN</span
+            >
+            <h2 style="font-size: 1.25rem; margin-top: 2px">
+              🎯 Kenali Tampilan Arena Sebelum Bermain
+            </h2>
+          </div>
+          <button
+            class="btn btn-outline btn-sm"
+            onclick="showScreen('materi')"
+          >
+            ⬅ Kembali ke Materi
+          </button>
+        </div>
+
+        <div class="grid-2">
+          <!-- TIRUAN TAMPILAN ARENA -->
+          <div class="tut-ui-replica">
+            <!-- 1. BILAH ATAS -->
+            <div id="tutUiTopbar" class="tut-zone">
+              <div
+                style="
+                  display: flex;
+                  justify-content: space-between;
+                  align-items: center;
+                  flex-wrap: wrap;
+                  gap: 6px;
+                "
+              >
+                <span style="font-size: 0.74rem; color: var(--muted)"
+                  >💰 14 Koin • 🔄 Efisiensi: 100%</span
+                >
+                <div style="display: flex; gap: 4px; flex-wrap: wrap">
+                  <span class="tut-mini-pill" style="border-color: var(--accent)"
+                    >🛒 Toko Pet</span
+                  >
+                  <span class="tut-mini-pill" style="border-color: var(--purple)"
+                    >🧬 Sintesis</span
+                  >
+                  <span
+                    class="tut-mini-pill"
+                    style="background: var(--green); color: #040811"
+                    >⚔️ MULAI BERTARUNG</span
+                  >
+                </div>
+              </div>
+            </div>
+
+            <!-- 2. BAR OVERDRIVE -->
+            <div id="tutUiOverdrive" class="tut-zone">
+              <div
+                style="
+                  display: flex;
+                  justify-content: space-between;
+                  align-items: center;
+                  gap: 6px;
+                "
+              >
+                <span style="font-size: 0.72rem"
+                  >✅ Urutan CS Terpenuhi • Rantai #1 ➔ #5</span
+                >
+                <span
+                  class="tut-mini-pill"
+                  style="color: var(--green); border-color: var(--green)"
+                  >🔥 OVERDRIVE AKTIF</span
+                >
+              </div>
+            </div>
+
+            <!-- 3. PRATINJAU ARENA -->
+            <div id="tutUiCanvas" class="tut-zone">
+              <div
+                style="
+                  display: flex;
+                  justify-content: space-between;
+                  align-items: center;
+                  gap: 8px;
+                  padding: 8px 4px;
+                "
+              >
+                <div style="text-align: center; font-size: 0.7rem">
+                  <div style="font-size: 1.4rem">🧑‍💻</div>
+                  <strong style="color: var(--gold)">Komandan</strong><br /><span
+                    style="color: var(--muted)"
+                    >(Pantau &amp; Aura)</span
+                  >
+                </div>
+                <div style="text-align: center; font-size: 0.7rem">
+                  <div style="font-size: 1.3rem">🦊 ➔ 🐺 ➔ 🦉</div>
+                  <strong style="color: var(--accent)">Tim Pet (#1–#5)</strong>
+                </div>
+                <div style="text-align: center; font-size: 0.7rem">
+                  <div style="font-size: 1.3rem">👾 👾</div>
+                  <strong style="color: var(--red)">Target Virus</strong>
+                </div>
+              </div>
+            </div>
+
+            <!-- 4. JALUR 5 SLOT PET -->
+            <div id="tutUiStrip" class="tut-zone">
+              <div
+                style="
+                  display: flex;
+                  align-items: center;
+                  justify-content: space-between;
+                  gap: 6px;
+                "
+              >
+                <div
+                  style="
+                    flex: 1;
+                    background: #090e1a;
+                    padding: 6px;
+                    border-radius: 6px;
+                    border: 1px solid var(--red);
+                    font-size: 0.72rem;
+                  "
+                >
+                  <strong>#1 Fangbyte</strong> (Dasar)<br /><span
+                    style="color: #e9d5ff"
+                    >CS: 20</span
+                  >
+                  <span style="color: #fca5a5">⚠ MACET</span>
+                </div>
+                <div style="text-align: center">
+                  <span class="cmp-pill cmp-bad">20 &gt; 12</span><br />
+                  <span class="tut-mini-pill" style="border-color: var(--accent)"
+                    >⇄</span
+                  >
+                </div>
+                <div
+                  style="
+                    flex: 1;
+                    background: #090e1a;
+                    padding: 6px;
+                    border-radius: 6px;
+                    border: 1px solid var(--red);
+                    font-size: 0.72rem;
+                  "
+                >
+                  <strong>#2 Patchkit</strong> (Dasar)<br /><span
+                    style="color: #e9d5ff"
+                    >CS: 12</span
+                  >
+                  <span style="color: #fca5a5">⚠ MACET</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- PENJELASAN SOROTAN -->
+          <div class="tut-guide-box">
+            <div>
+              <span
+                id="tutStepCounter"
+                style="
+                  font-size: 0.74rem;
+                  color: var(--gold);
+                  font-weight: 800;
+                  letter-spacing: 0.8px;
+                "
+                >SOROTAN 1 DARI 4</span
+              >
+              <h3
+                id="tutTitle"
+                style="font-size: 1.15rem; color: var(--accent); margin-top: 6px"
+              ></h3>
+              <div
+                id="tutMateriTag"
+                style="
+                  display: inline-block;
+                  margin-top: 8px;
+                  background: #090e1a;
+                  border: 1px solid var(--border);
+                  padding: 4px 9px;
+                  border-radius: 6px;
+                  font-size: 0.76rem;
+                  color: var(--green);
+                  font-weight: 700;
+                "
+              ></div>
+              <p
+                id="tutDesc"
+                style="
+                  font-size: 0.88rem;
+                  color: var(--text);
+                  line-height: 1.6;
+                  margin-top: 12px;
+                "
+              ></p>
+            </div>
+
+            <div
+              style="
+                display: flex;
+                justify-content: space-between;
+                margin-top: 20px;
+                gap: 8px;
+              "
+            >
+              <button
+                class="btn btn-outline"
+                id="tutPrevBtn"
+                onclick="prevTutorialStep()"
+              >
+                ⬅ Sebelumnya
+              </button>
+              <button
+                class="btn btn-green"
+                id="tutNextBtn"
+                onclick="nextTutorialStep()"
+              >
+                Sorotan Berikutnya ➔
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         HALAMAN 3: PILIH COMMANDER (3 ACAK DARI 6 COMMANDER)
+         ========================================================= -->
+    <div id="screen-commander" class="screen">
+      <div class="card">
+        <div
+          style="
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 10px;
+          "
+        >
+          <div>
+            <span
+              style="font-size: 0.75rem; color: var(--accent); font-weight: 800"
+              >TAHAP PERSIAPAN • 3 PILIHAN ACAK DARI 6 KOMANDAN</span
+            >
+            <h2 style="font-size: 1.2rem; margin-top: 2px">
+              🧑‍💻 Pilih Komandan Pemimpin Tim
+            </h2>
+          </div>
+          <button
+            class="btn btn-outline btn-sm"
+            onclick="showScreen('tutorial')"
+          >
+            ⬅ Panduan
+          </button>
+        </div>
+        <p style="font-size: 0.82rem; color: var(--muted); margin-bottom: 12px">
+          Komandan berdiri di sisi kiri Dek Komandan untuk memantau, memberi
+          Aura pasif, dan melancarkan serangan bantuan ke arena.
+        </p>
+        <div class="grid-3" id="cmdGrid"></div>
+        <div style="margin-top: 16px; text-align: right">
+          <button class="btn btn-green" onclick="enterArena()">
+            Masuk ke Arena ➔
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         HALAMAN 4: ARENA
+         ========================================================= -->
+    <div id="screen-arena" class="screen">
+      <div class="arena-topbar">
+        <div class="arena-stats-row">
+          <span class="mode-badge" id="arenaModeTypeBadge">🤖 Lawan AI</span>
+          <span id="hudModeBadge" style="font-weight: 800; color: var(--accent)"
+            >TAHAP 1/5</span
+          >
+          <span style="font-size: 0.82rem"
+            >👤 <strong id="hudPlayerName">Siswa</strong></span
+          >
+          <span style="font-size: 0.82rem"
+            >💰 <strong id="hudCoins" style="color: var(--gold)">14</strong></span
+          >
+          <span
+            id="hudLivesWrap"
+            style="font-size: 0.82rem; display: none"
+            title="Sisa kesempatan sebelum lanjut ke Evaluasi"
+            >❤️ <strong id="hudLives" style="color: var(--red)">4/4</strong></span
+          >
+          <span
+            style="font-size: 0.82rem; cursor: help"
+            title="Rasio tukar posisi Bubble Sort yang tepat untuk nilai akhir (Bobot 15%)"
+            >🫧 Urut:
+            <strong id="hudSwaps" style="color: var(--accent)"
+              >100% (0/0)</strong
+            ></span
+          >
+          <span
+            style="font-size: 0.82rem; cursor: help"
+            title="Ketepatan urutan peran Sequential & rantai aktif pada barisan saat ini (Bobot 10%)"
+            >🔗 Sequential:
+            <strong id="hudSeqScore" style="color: var(--green)"
+              >100%</strong
+            ></span
+          >
+          <span
+            class="ready-count-pill"
+            id="coopReadyBadge"
+            style="display: none"
+            >⏳ Siap: 0/2</span
+          >
+        </div>
+        <div class="arena-actions-row">
+          <div class="arena-main-actions">
+            <button
+              class="btn btn-gold btn-sm"
+              id="btnCmdSkill"
+              onclick="openCommanderSkillModal()"
+              title="Lihat Aura &amp; Kemampuan Komandan"
+            >
+              👑 Komandan
+            </button>
+            <button
+              class="btn btn-blue btn-sm"
+              id="btnShop"
+              onclick="openModal('shopModal')"
+            >
+              🛒 Toko Pet
+            </button>
+            <button
+              class="btn btn-purple btn-sm"
+              id="btnRecipe"
+              onclick="openModal('recipeModal')"
+            >
+              🧬 Sintesis
+            </button>
+            <button
+              class="btn btn-green btn-sm"
+              id="battleActionBtn"
+              onclick="handleReadyOrBattle()"
+            >
+              ⚔️ MULAI BERTARUNG
+            </button>
+          </div>
+          <div class="arena-settings-group">
+            <button
+              class="btn btn-slate btn-sm"
+              id="speedBtn"
+              onclick="toggleSpeed()"
+              title="Kecepatan Pertarungan"
+            >
+              ⏩ 1x
+            </button>
+            <button
+              class="btn btn-slate btn-sm mute-toggle-btn"
+              id="muteBtn"
+              onclick="toggleMute()"
+              title="Musik &amp; Suara"
+            >
+              🔊
+            </button>
+            <button
+              class="btn btn-slate btn-sm"
+              id="btnArenaFullscreen"
+              onclick="toggleFullScreen()"
+              title="Layar Penuh &amp; Putar Landscape di HP"
+            >
+              ⛶
+            </button>
+            <button
+              class="btn btn-red btn-sm"
+              onclick="confirmExitToMenu()"
+              title="Keluar ke Menu Utama"
+            >
+              🏠
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="portrait-landscape-bar" id="portraitHintBar">
+        <span>📱 Layar HP lebih lega dalam posisi <strong>Landscape</strong></span>
+        <button
+          type="button"
+          class="btn btn-sm"
+          style="padding: 4px 10px; font-size: 0.72rem; white-space: nowrap"
+          onclick="enterLandscapeFullscreen(true)"
+        >
+          ⛶ Mode Landscape
+        </button>
+      </div>
+
+      <!-- STATUS OVERDRIVE PASIF -->
+      <div class="hint-strip" id="hintStrip">
+        <div id="hintMessage">
+          🫧 <strong>Bubble Sort:</strong> Urutkan <code>CS</code> Kecil ➔ Besar
+        </div>
+        <div
+          id="overdriveStatus"
+          class="overdrive-pill"
+          title="Overdrive aktif otomatis jika seluruh Pet urut CS Kecil ke Besar (+35% Serangan & +40 Perisai)."
+          style="color: var(--gold)"
+        >
+          ❄️ OVERDRIVE: TERKUNCI
+        </div>
+      </div>
+
+      <!-- ARENA CANVAS -->
+      <div class="canvas-box">
+        <canvas id="arenaCanvas" width="1100" height="420"></canvas>
+      </div>
+
+      <!-- 5-SLOT PET STRIP -->
+      <div class="seq-strip" id="seqStrip"></div>
+    </div>
+
+    <!-- =========================================================
+         HALAMAN 5: BRIEFING TRANSISI & EVALUASI 1 SOAL PER HALAMAN
+         ========================================================= -->
+    <div id="screen-eval" class="screen">
+      <div class="eval-card-wrap">
+        <!-- BRIEFING TRANSISI AGAR PLAYER TIDAK KAGET -->
+        <div class="card" id="evalIntroBox" style="text-align: center; padding: 26px">
+          <span
+            style="
+              font-size: 0.76rem;
+              color: var(--gold);
+              font-weight: 800;
+              letter-spacing: 1px;
+            "
+            >TAHAP AKHIR PERMAINAN</span
+          >
+          <h2 style="font-size: 1.45rem; color: var(--accent); margin-top: 6px">
+            🎉 Pertarungan Arena Selesai!
+          </h2>
+          <p
+            style="
+              font-size: 0.88rem;
+              color: var(--muted);
+              line-height: 1.6;
+              max-width: 560px;
+              margin: 10px auto 16px;
+            "
+          >
+            Sebelum melihat <strong>Laporan Nilai Akhir</strong>, jawab
+            <strong>7 soal singkat</strong> (5 Pilihan Ganda &amp; 2
+            Benar/Salah) tentang konsep <strong>Sequential</strong> dan
+            <strong>Bubble Sort</strong> yang barusan kamu praktikkan di arena.
+          </p>
+          <div class="eval-intro-grid">
+            <div
+              style="
+                background: var(--panel-2);
+                border: 1px solid var(--border);
+                border-radius: 9px;
+                padding: 10px;
+                font-size: 0.78rem;
+              "
+            >
+              <strong style="color: var(--accent)">55% Kuis</strong><br /><span
+                style="color: var(--muted)"
+                >Pemahaman materi &amp; logika permainan</span
+              >
+            </div>
+            <div
+              style="
+                background: var(--panel-2);
+                border: 1px solid var(--border);
+                border-radius: 9px;
+                padding: 10px;
+                font-size: 0.78rem;
+              "
+            >
+              <strong style="color: var(--purple)">15% Bubble Sort</strong><br /><span
+                style="color: var(--muted)"
+                >Efisiensi tukar posisi CS &amp; rapat</span
+              >
+            </div>
+            <div
+              style="
+                background: var(--panel-2);
+                border: 1px solid var(--border);
+                border-radius: 9px;
+                padding: 10px;
+                font-size: 0.78rem;
+              "
+            >
+              <strong style="color: var(--gold)">10% Sequential</strong><br /><span
+                style="color: var(--muted)"
+                >Ketepatan urutan peran &amp; rantai kombo</span
+              >
+            </div>
+            <div
+              style="
+                background: var(--panel-2);
+                border: 1px solid var(--border);
+                border-radius: 9px;
+                padding: 10px;
+                font-size: 0.78rem;
+              "
+            >
+              <strong style="color: var(--green)">20% Arena</strong><br /><span
+                style="color: var(--muted)"
+                >Jumlah Tahap / Ronde dimenangkan</span
+              >
+            </div>
+          </div>
+          <button
+            class="btn btn-green"
+            style="padding: 12px 26px; font-size: 0.95rem"
+            onclick="beginEvalQuizFromBriefing()"
+          >
+            🚀 Mulai Evaluasi (7 Soal) ➔
+          </button>
+        </div>
+
+        <div class="card" id="evalQuizBox" style="display: none">
+          <div
+            style="
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+              flex-wrap: wrap;
+              gap: 8px;
+            "
+          >
+            <span
+              id="evalProgressText"
+              style="font-size: 0.78rem; color: var(--accent); font-weight: 800"
+              >SOAL 1 DARI 7</span
+            >
+            <span style="font-size: 0.76rem; color: var(--muted)"
+              >Evaluasi Konsep Sequential &amp; Bubble Sort</span
+            >
+          </div>
+          <div class="eval-progress-bar">
+            <div
+              id="evalProgressFill"
+              class="eval-progress-fill"
+              style="width: 14%"
+            ></div>
+          </div>
+
+          <div id="quizContainer"></div>
+
+          <div style="margin-top: 18px; text-align: right">
+            <button
+              class="btn btn-green"
+              id="evalNextBtn"
+              onclick="nextEvalQuestion()"
+            >
+              Soal Berikutnya ➔
+            </button>
+          </div>
+        </div>
+
+        <div class="card" id="finalReportCard" style="display: none">
+          <h3 style="color: var(--green); margin-bottom: 10px">
+            📊 Laporan Hasil Evaluasi Akhir
+          </h3>
+          <div
+            id="finalScoreHero"
+            style="
+              background: #090e1a;
+              border: 1px solid var(--border);
+              border-radius: 10px;
+              padding: 16px;
+              text-align: center;
+              margin-bottom: 14px;
+            "
+          ></div>
+          <div
+            id="finalBreakdownGrid"
+            class="grid-3"
+            style="margin-bottom: 16px"
+          ></div>
+          <div style="text-align: right">
+            <button class="btn btn-green" onclick="returnToMenuAfterEval()">
+              🏠 Kembali ke Menu Utama
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         MODAL (HEADER & FOOTER TETAP)
+         ========================================================= -->
+    <div class="modal-bg" id="shopModal">
+      <div class="modal-box">
+        <div class="modal-header">
+          <div
+            style="
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+              flex-wrap: wrap;
+              gap: 8px;
+            "
+          >
+            <div style="display: flex; align-items: center; gap: 10px">
+              <h3 style="color: var(--accent)">🛒 Toko Pet</h3>
+              <span class="shop-coin-bar"
+                >💰 Koin: <span id="shopCoinDisplay">0</span></span
+              >
+            </div>
+            <div style="display: flex; gap: 6px">
+              <button class="btn btn-indigo btn-sm" onclick="rerollShop(false)">
+                🎲 Acak Ulang (1💰)
+              </button>
+              <button
+                class="btn btn-red btn-sm"
+                onclick="closeModal('shopModal')"
+              >
+                ✕
+              </button>
+            </div>
+          </div>
+          <p
+            id="shopRarityInfo"
+            style="
+              font-size: 0.76rem;
+              color: var(--gold);
+              margin-top: 6px;
+              font-weight: 700;
+            "
+          ></p>
+        </div>
+
+        <div class="modal-body">
+          <div
+            style="
+              margin-bottom: 10px;
+              padding: 8px 10px;
+              background: #090e1a;
+              border: 1px solid var(--border);
+              border-radius: 8px;
+            "
+          >
+            <div
+              style="
+                font-size: 0.72rem;
+                color: var(--muted);
+                margin-bottom: 6px;
+                font-weight: 700;
+              "
+            >
+              🎯 Lacak Pet di Toko (Dasar • Langka • Epik • Legendaris):
+            </div>
+            <div
+              id="petTrackerBar"
+              style="display: flex; gap: 5px; flex-wrap: wrap"
+            ></div>
+          </div>
+          <div class="shop-grid" id="shopGrid"></div>
+        </div>
+
+        <div class="modal-footer">
+          <span style="font-size: 0.74rem; color: var(--muted); margin-right: auto; align-self: center;"
+            >Pilih Rekrut untuk memasukkan Pet ke slot kosong timmu.</span
+          >
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-bg" id="recipeModal">
+      <div class="modal-box">
+        <div class="modal-header">
+          <div
+            style="
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+            "
+          >
+            <h3 style="color: var(--gold)">
+              🧬 Lab Sintesis (Dasar ➔ Langka ➔ Epik ➔ Legendaris)
+            </h3>
+            <button
+              class="btn btn-red btn-sm"
+              onclick="closeModal('recipeModal')"
+            >
+              ✕
+            </button>
+          </div>
+          <p style="font-size: 0.76rem; color: var(--muted); margin-top: 4px">
+            Gabungkan Pet secara bertahap hingga tingkat <strong>Legendaris</strong>!
+            Kumpulkan semua 5 Pet Dasar untuk membangkitkan
+            <strong>👑 APEX AETHELION</strong>!
+          </p>
+        </div>
+
+        <div class="modal-body">
+          <div id="recipeListBox"></div>
+        </div>
+
+        <div class="modal-footer">
+          <span style="font-size: 0.74rem; color: var(--muted); margin-right: auto; align-self: center;"
+            >Lab tetap terbuka setelah sintesis agar mudah lanjut merakit.</span
+          >
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-bg" id="cmdSkillModal">
+      <div class="modal-box" style="max-width: 560px">
+        <div class="modal-header">
+          <div
+            style="
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+            "
+          >
+            <h3 style="color: var(--gold)">👑 Kemampuan &amp; Aura Komandan</h3>
+            <button
+              class="btn btn-red btn-sm"
+              onclick="closeModal('cmdSkillModal')"
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+        <div class="modal-body">
+          <div id="cmdSkillModalBody"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-bg" id="confirmModal">
+      <div class="modal-box" style="max-width: 430px">
+        <div class="modal-header">
+          <h3 id="confirmTitle" style="color: var(--gold)">Konfirmasi</h3>
+        </div>
+        <div class="modal-body">
+          <p
+            id="confirmMessage"
+            style="font-size: 0.86rem; color: var(--muted); line-height: 1.5"
+          ></p>
+        </div>
+        <div class="modal-footer">
+          <button
+            class="btn btn-outline btn-sm"
+            onclick="closeModal('confirmModal')"
+          >
+            Batal
+          </button>
+          <button class="btn btn-red btn-sm" onclick="runConfirmYes()">
+            Ya, Lanjutkan
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Scripts (ordered, compatible with file:// and http://) -->
+    <script src="js/data.js"></script>
+    <script src="js/state.js"></script>
+    <script src="js/audio.js"></script>
+    <script src="js/coop.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/shop.js"></script>
+    <script src="js/battle.js"></script>
+    <script src="js/canvas.js"></script>
+    <script src="js/main.js"></script>
+  </body>
+</html>

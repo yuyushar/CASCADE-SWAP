@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <defs>
+    <radialGradient id="sunHalo" cx="50%" cy="45%" r="50%">
+      <stop offset="0%" stop-color="#fef08a" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#ea580c" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="solarBody" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="50%" stop-color="#f97316"/>
+      <stop offset="100%" stop-color="#dc2626"/>
+    </linearGradient>
+  </defs>
+  <circle cx="60" cy="52" r="46" fill="url(#sunHalo)"/>
+  <ellipse cx="60" cy="109" rx="32" ry="5.5" fill="rgba(234,88,12,0.4)"/>
+  <!-- Blazing Flame Wings -->
+  <path d="M44,58 L6,18 L18,46 L6,56 L26,64 L16,74 L42,72 Z" fill="#ea580c" stroke="#fef08a" stroke-width="2"/>
+  <path d="M76,58 L114,18 L102,46 L114,56 L94,64 L104,74 L78,72 Z" fill="#ea580c" stroke="#fef08a" stroke-width="2"/>
+  <path d="M40,56 L18,30 L26,56 Z" fill="#fde047"/>
+  <path d="M80,56 L102,30 L94,56 Z" fill="#fde047"/>
+  <!-- Fiery Phoenix Tail Plumes -->
+  <path d="M52,82 L36,108 L52,96 L60,112 L68,96 L84,108 L68,82 Z" fill="#dc2626" stroke="#fde047" stroke-width="1.8"/>
+  <!-- Golden Talons -->
+  <path d="M51,84 L48,101 M70,84 L73,101" stroke="#fde047" stroke-width="3" stroke-linecap="round"/>
+  <!-- Solar Body & Flame Crown -->
+  <ellipse cx="60" cy="64" rx="17" ry="22" fill="url(#solarBody)" stroke="#fef9c3" stroke-width="2"/>
+  <polygon points="60,6 67,24 76,16 69,30 51,30 44,16 53,24" fill="#fde047" stroke="#ea580c" stroke-width="1.4"/>
+  <circle cx="60" cy="38" r="14" fill="#f97316" stroke="#fef9c3" stroke-width="2"/>
+  <polygon points="60,38 75,42 60,47" fill="#fef08a"/>
+  <circle cx="55" cy="35" r="3" fill="#fff"/>
+  <circle cx="66" cy="35" r="3" fill="#fff"/>
+  <circle cx="55" cy="35" r="1.4" fill="#dc2626"/>
+  <circle cx="66" cy="35" r="1.4" fill="#dc2626"/>
+</svg>
