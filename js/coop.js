@@ -8,7 +8,8 @@ const PEER_CONFIG = {
     iceServers: [
       { urls: "stun:stun.l.google.com:19302" },
       { urls: "stun:stun1.l.google.com:19302" },
-      { urls: "stun:stun2.l.google.com:19302" },
+      { urls: "stun:stun.cloudflare.com:3478" },
+      { urls: "stun:global.stun.twilio.com:3478" },
     ],
   },
 };
@@ -16,6 +17,56 @@ const PEER_CONFIG = {
 let peer = null;
 let conn = null;
 let joinTimeoutTimer = null;
+let joinRetryTimer = null;
+
+function ensurePeerJsLoaded() {
+  if (typeof Peer !== "undefined") return Promise.resolve(true);
+  const cdns = [
+    "https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js",
+    "https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js",
+  ];
+  return new Promise((resolve) => {
+    let idx = 0;
+    const tryNext = () => {
+      if (typeof Peer !== "undefined") return resolve(true);
+      if (idx >= cdns.length) return resolve(false);
+      const s = document.createElement("script");
+      s.src = cdns[idx++];
+      s.onload = () => resolve(typeof Peer !== "undefined");
+      s.onerror = tryNext;
+      document.head.appendChild(s);
+    };
+    tryNext();
+  });
+}
+
+function resetPeerConnectionState() {
+  if (joinTimeoutTimer) {
+    clearTimeout(joinTimeoutTimer);
+    joinTimeoutTimer = null;
+  }
+  if (joinRetryTimer) {
+    clearTimeout(joinRetryTimer);
+    joinRetryTimer = null;
+  }
+  if (conn) {
+    try {
+      conn.close();
+    } catch {}
+    conn = null;
+  }
+  if (peer) {
+    try {
+      peer.destroy();
+    } catch {}
+    peer = null;
+  }
+  state.partner.connected = false;
+  state.partner.ready = false;
+  if (typeof stopReadyAlerts === "function") stopReadyAlerts();
+  const nextBtn = document.getElementById("coopNextBtn");
+  if (nextBtn) nextBtn.disabled = true;
+}
 
 const localTabChannel =
   typeof BroadcastChannel !== "undefined"
@@ -53,17 +104,13 @@ function selectMultiSubMode(subMode) {
   }
 }
 
-function hostCoopRoom() {
-  SFX.click();
+async function hostCoopRoom(retryCount = 0) {
+  if (retryCount === 0) SFX.click();
   const nameVal =
     document.getElementById("inputStudentName").value.trim() || "Player 1";
   state.studentName = nameVal;
 
-  if (peer) {
-    try {
-      peer.destroy();
-    } catch {}
-  }
+  resetPeerConnectionState();
 
   const random4 = Math.floor(1000 + Math.random() * 9000).toString();
   state.roomCode = random4;
@@ -75,8 +122,10 @@ function hostCoopRoom() {
   statusEl.style.color = "#f59e0b";
   statusEl.innerText = `⏳ Menyiapkan Ruang ${random4} (${state.multiSubMode === "COOP" ? "Co-op" : "Duel 1v1"})...`;
 
-  if (typeof Peer === "undefined") {
-    statusEl.innerText = `⚠️ Mode Tab Lokal aktif (Kode: ${random4}). Buka tab lain dan masukkan kode ini.`;
+  const peerReady = await ensurePeerJsLoaded();
+  if (!peerReady || typeof Peer === "undefined") {
+    statusEl.style.color = "#f59e0b";
+    statusEl.innerText = `⚠️ Koneksi internet/CDN PeerJS tidak tersedia — Mode Tab Lokal aktif (Kode: ${random4}, hanya untuk 2 tab di perangkat yang sama).`;
     return;
   }
 
@@ -88,23 +137,46 @@ function hostCoopRoom() {
   });
 
   peer.on("connection", (incomingConn) => {
+    if (conn && conn !== incomingConn) {
+      try {
+        conn.close();
+      } catch {}
+    }
     conn = incomingConn;
     setupPeerDataHandlers();
   });
 
+  peer.on("disconnected", () => {
+    if (peer && !peer.destroyed) {
+      try {
+        peer.reconnect();
+      } catch {}
+    }
+  });
+
   peer.on("error", (err) => {
+    if (err.type === "unavailable-id" && retryCount < 3) {
+      hostCoopRoom(retryCount + 1);
+      return;
+    }
     statusEl.style.color = "#ef4444";
     if (err.type === "unavailable-id") {
       notifyToast("Kode bentrok, tekan Buat Kode Ruang sekali lagi.", "warn");
+      statusEl.innerText = "❌ Kode bentrok di server. Tekan Buat Kode Ruang lagi.";
+    } else if (err.type === "network" || err.type === "server-error" || err.type === "socket-error") {
+      statusEl.innerText = `❌ Server mabar tidak terjangkau (${err.type}). Periksa koneksi internet atau coba lagi.`;
     } else {
       statusEl.innerText = `❌ Gagal terhubung ke jaringan (${err.type}).`;
     }
   });
 }
 
-function joinCoopRoom() {
+async function joinCoopRoom() {
   SFX.click();
-  const code = document.getElementById("joinCodeInput").value.trim();
+  const code = document
+    .getElementById("joinCodeInput")
+    .value.replace(/\s+/g, "")
+    .trim();
   if (!code) {
     notifyToast("Masukkan kode 4 angka dari Tuan Rumah!", "warn");
     return;
@@ -114,12 +186,7 @@ function joinCoopRoom() {
     document.getElementById("inputStudentName").value.trim() || "Player 2";
   state.studentName = nameVal;
 
-  if (peer) {
-    try {
-      peer.destroy();
-    } catch {}
-  }
-  if (joinTimeoutTimer) clearTimeout(joinTimeoutTimer);
+  resetPeerConnectionState();
 
   state.roomCode = code;
   state.coopRole = "GUEST";
@@ -130,41 +197,72 @@ function joinCoopRoom() {
 
   sendPeer({ type: "HELLO", name: state.studentName, cmd: state.cmd });
 
-  if (typeof Peer === "undefined") return;
+  const peerReady = await ensurePeerJsLoaded();
+  if (!peerReady || typeof Peer === "undefined") {
+    if (!state.partner.connected) {
+      statusEl.style.color = "#ef4444";
+      statusEl.innerText =
+        "⚠️ Server PeerJS gagal dimuat (hanya tab lokal di perangkat yang sama yang bisa tersambung). Cek internet/adblocker.";
+    }
+    return;
+  }
 
+  let unavailableRetries = 0;
   peer = new Peer(PEER_CONFIG);
 
-  peer.on("open", () => {
+  const attemptConnect = () => {
+    if (!peer || peer.destroyed || state.partner.connected) return;
+    statusEl.style.color = "#f59e0b";
     statusEl.innerText = `⏳ Menyambungkan ke Tuan Rumah (${code})...`;
     conn = peer.connect("cswap-room-" + code, {
       reliable: true,
       serialization: "json",
     });
     setupPeerDataHandlers();
+  };
+
+  peer.on("open", () => {
+    attemptConnect();
 
     joinTimeoutTimer = setTimeout(() => {
       if (!state.partner.connected) {
         statusEl.style.color = "#ef4444";
-        statusEl.innerText = `❌ Batas waktu habis (12 detik): Tidak dapat terhubung ke Ruang ${code}.`;
+        statusEl.innerText = `❌ Batas waktu habis (20 detik): Gagal menembus koneksi ke Ruang ${code}. Jika beda WiFi/kuota HP, coba samakan jaringan WiFi atau gunakan hotspot yang sama.`;
       }
-    }, 12000);
+    }, 20000);
+  });
+
+  peer.on("disconnected", () => {
+    if (peer && !peer.destroyed && !state.partner.connected) {
+      try {
+        peer.reconnect();
+      } catch {}
+    }
   });
 
   peer.on("error", (err) => {
+    if (err.type === "peer-unavailable" && unavailableRetries < 2 && !state.partner.connected) {
+      unavailableRetries++;
+      statusEl.style.color = "#f59e0b";
+      statusEl.innerText = `⏳ Ruang ${code} belum merespons, mencoba ulang (${unavailableRetries}/2)...`;
+      joinRetryTimer = setTimeout(attemptConnect, 1500);
+      return;
+    }
     if (joinTimeoutTimer) clearTimeout(joinTimeoutTimer);
     statusEl.style.color = "#ef4444";
     statusEl.innerText =
       err.type === "peer-unavailable"
-        ? `❌ Ruang ${code} tidak ditemukan!`
-        : `❌ Gangguan jaringan: ${err.type}`;
+        ? `❌ Ruang ${code} tidak ditemukan! Pastikan Tuan Rumah sudah klik Buat Kode Ruang.`
+        : `❌ Gangguan jaringan: ${err.type}. Periksa internet atau samakan jaringan WiFi/hotspot.`;
   });
 }
 
 function setupPeerDataHandlers() {
   if (!conn) return;
 
-  conn.on("open", () => {
+  const onConnOpen = () => {
     if (joinTimeoutTimer) clearTimeout(joinTimeoutTimer);
+    if (joinRetryTimer) clearTimeout(joinRetryTimer);
     state.partner.connected = true;
     sendPeer({
       type: "HELLO",
@@ -173,19 +271,52 @@ function setupPeerDataHandlers() {
       subMode: state.coopRole === "HOST" ? state.multiSubMode : undefined,
       aiDifficulty: state.coopRole === "HOST" ? state.aiDifficulty : undefined,
     });
-  });
+  };
+
+  if (conn.open) {
+    onConnOpen();
+  } else {
+    conn.on("open", onConnOpen);
+  }
 
   conn.on("data", (msg) => {
     handleIncomingCoopMessage(msg);
   });
 
+  conn.on("error", (err) => {
+    const statusEl = document.getElementById("coopConnStatus");
+    if (statusEl && !state.partner.connected) {
+      statusEl.style.color = "#ef4444";
+      statusEl.innerText = `❌ Koneksi P2P bermasalah (${err?.type || err?.message || "error"}). Coba gunakan WiFi/hotspot yang sama.`;
+    }
+  });
+
+  if (conn.peerConnection) {
+    conn.peerConnection.addEventListener("iceconnectionstatechange", () => {
+      const iceState = conn?.peerConnection?.iceConnectionState;
+      if (iceState === "failed" && !state.partner.connected) {
+        if (joinTimeoutTimer) clearTimeout(joinTimeoutTimer);
+        const statusEl = document.getElementById("coopConnStatus");
+        if (statusEl) {
+          statusEl.style.color = "#ef4444";
+          statusEl.innerText =
+            "❌ Koneksi WebRTC (ICE) diblokir jaringan/NAT. Sambungkan kedua perangkat ke WiFi atau hotspot yang sama.";
+        }
+      }
+    });
+  }
+
   conn.on("close", () => {
     state.partner.connected = false;
+    state.partner.ready = false;
+    if (typeof stopReadyAlerts === "function") stopReadyAlerts();
+    const nextBtn = document.getElementById("coopNextBtn");
+    if (nextBtn) nextBtn.disabled = true;
     notifyToast("Koneksi dengan pemain lain terputus.", "err");
     const statusEl = document.getElementById("coopConnStatus");
     if (statusEl) {
       statusEl.style.color = "#ef4444";
-      statusEl.innerText = "⚠️ Koneksi terputus.";
+      statusEl.innerText = "⚠️ Koneksi terputus. Tekan Buat Kode Ruang / Gabung ulang.";
     }
   });
 }

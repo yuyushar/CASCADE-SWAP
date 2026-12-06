@@ -1218,6 +1218,18 @@ async function startPvpBattleSequence() {
         finalizeBattleToPrep("✅ SIAP DUEL 1V1");
         autoOpenShopOnStagePrep();
       }
+    } else {
+      const guardRunId = myRunId;
+      setTimeout(() => {
+        if (state.arenaPhase === "BATTLE" && state.battleRunId === guardRunId) {
+          restoreLineupBaseStats();
+          state.pvpEnemyLineup = null;
+          loadPvpRoundHud();
+          rerollShop(true);
+          finalizeBattleToPrep("✅ SIAP DUEL 1V1");
+          autoOpenShopOnStagePrep();
+        }
+      }, 3500);
     }
   } catch (err) {
     console.error("PvP error:", err);

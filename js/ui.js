@@ -179,6 +179,16 @@ function enterModeFlow(mode) {
     state.gameMode = state.multiSubMode;
     const nextBtn = document.getElementById("coopNextBtn");
     if (nextBtn) nextBtn.disabled = !state.partner.connected;
+    if (!state.partner.connected) {
+      const codeEl = document.getElementById("hostCodeDisplay");
+      if (codeEl) codeEl.innerText = "";
+      const statusEl = document.getElementById("coopConnStatus");
+      if (statusEl) {
+        statusEl.style.color = "var(--gold)";
+        statusEl.innerText =
+          "Status: Buat Ruang (P1) atau masukkan Kode Ruang teman lalu tekan Gabung (P2).";
+      }
+    }
     const diffInfo = document.getElementById("lobbyAiDiffLabel");
     if (diffInfo) {
       diffInfo.innerText =
@@ -709,6 +719,9 @@ function confirmExitToMenu() {
       state.battleBanner = "";
       state.myReady = false;
       state.partner.ready = false;
+      if (typeof resetPeerConnectionState === "function") {
+        resetPeerConnectionState();
+      }
       if (typeof stopReadyAlerts === "function") stopReadyAlerts();
       document.getElementById("screen-arena")?.classList.remove("is-battling");
       showScreen("menu");
@@ -722,6 +735,9 @@ function returnToMenuAfterEval() {
   state.arenaPhase = "PREP";
   state.myReady = false;
   state.partner.ready = false;
+  if (typeof resetPeerConnectionState === "function") {
+    resetPeerConnectionState();
+  }
   if (typeof stopReadyAlerts === "function") stopReadyAlerts();
   document.getElementById("screen-arena")?.classList.remove("is-battling");
   showScreen("menu");
