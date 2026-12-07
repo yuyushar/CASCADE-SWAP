@@ -902,6 +902,303 @@ function renderLoop() {
     f.life--;
   }
 
+  if (state.ultiCutIn && state.ultiCutIn.active) {
+    drawUltiCutIn(ctx, canvas);
+  }
+
   ctx.restore();
   requestAnimationFrame(renderLoop);
+}
+
+function drawUltiEnergyOrb(cx, cy, radius, color, spin, chargeScale) {
+  if (radius <= 1) return;
+  ctx.save();
+  const grad = ctx.createRadialGradient(cx, cy, radius * 0.1, cx, cy, radius * 1.65);
+  grad.addColorStop(0, "#ffffff");
+  grad.addColorStop(0.35, color);
+  grad.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius * 1.65, 0, Math.PI * 2);
+  ctx.fill();
+
+  for (let r = 0; r < 3; r++) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(spin * (r % 2 === 0 ? 1.5 : -1.9) + r * 1.05);
+    ctx.strokeStyle = r === 0 ? "#ffffff" : color;
+    ctx.lineWidth = 2.6;
+    ctx.setLineDash([radius * 0.9, radius * 0.5]);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, radius * (0.85 + r * 0.18), radius * (0.45 + r * 0.15), 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+  if (chargeScale > 0.4) {
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 1.6;
+    for (let s = 0; s < 5; s++) {
+      const ang = spin * 2.4 + (s * Math.PI * 2) / 5;
+      const sx = cx + Math.cos(ang) * radius * 0.9;
+      const sy = cy + Math.sin(ang) * radius * 0.9;
+      const ex = cx + Math.cos(ang + 0.35) * radius * 1.65;
+      const ey = cy + Math.sin(ang + 0.35) * radius * 1.65;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(ex, ey);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+function drawUltiCutInBanner(ctx, cmdObj, opts) {
+  const { x, y, w, h, fromRight, accentColor, labelTop, ultiTitle, alpha } = opts;
+  const skew = 32;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.beginPath();
+  ctx.moveTo(x + skew, y);
+  ctx.lineTo(x + w, y);
+  ctx.lineTo(x + w - skew, y + h);
+  ctx.lineTo(x, y + h);
+  ctx.closePath();
+
+  const bgGrad = ctx.createLinearGradient(fromRight ? x + w : x, y, fromRight ? x : x + w, y);
+  bgGrad.addColorStop(0, "rgba(8, 14, 30, 0.94)");
+  bgGrad.addColorStop(0.65, "rgba(15, 23, 42, 0.9)");
+  bgGrad.addColorStop(1, accentColor + "55");
+  ctx.fillStyle = bgGrad;
+  ctx.fill();
+  ctx.clip();
+
+  // Speedlines inside cut-in banner
+  ctx.strokeStyle = "rgba(255,255,255,0.18)";
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 7; i++) {
+    const ly = y + 14 + i * ((h - 24) / 6);
+    const offset = ((animTick * 26 + i * 53) % (w + 80)) - 40;
+    ctx.beginPath();
+    ctx.moveTo(x + offset, ly);
+    ctx.lineTo(x + offset + 54, ly);
+    ctx.stroke();
+  }
+
+  // Commander portrait sprite
+  const portSize = h - 10;
+  const px = fromRight ? x + w - portSize - 26 : x + 22;
+  const py = y + 5;
+  const img = cmdObj && cmdObj.avatar ? getImg(cmdObj.avatar) : null;
+  if (img && img.complete && img.naturalWidth > 0) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(px, py, portSize, portSize, 10) : ctx.rect(px, py, portSize, portSize);
+    ctx.clip();
+    ctx.drawImage(img, px, py, portSize, portSize);
+    ctx.restore();
+    ctx.strokeStyle = accentColor;
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(px, py, portSize, portSize);
+  }
+
+  // Commander Name & Ulti Callout
+  const textX = fromRight ? x + w - portSize - 42 : x + portSize + 40;
+  ctx.textAlign = fromRight ? "right" : "left";
+  ctx.fillStyle = "#fde047";
+  ctx.font = "bold 11px Segoe UI, sans-serif";
+  ctx.fillText(labelTop, textX, y + h * 0.32);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "900 18px Segoe UI, sans-serif";
+  ctx.fillText(cmdObj ? cmdObj.name.toUpperCase() : "COMMANDER", textX, y + h * 0.56);
+
+  ctx.fillStyle = accentColor;
+  ctx.font = "bold 12px Segoe UI, sans-serif";
+  ctx.fillText(`🔥 ${ultiTitle || "OVERDRIVE ULTI"}`, textX, y + h * 0.78);
+  ctx.restore();
+
+  // Slanted glowing border
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.strokeStyle = accentColor;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(x + skew, y);
+  ctx.lineTo(x + w, y);
+  ctx.lineTo(x + w - skew, y + h);
+  ctx.lineTo(x, y + h);
+  ctx.closePath();
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawUltiCutIn(ctx, canvas) {
+  const c = state.ultiCutIn;
+  if (!c || !c.active) return;
+  const now = performance.now();
+  const t = Math.min(1, (now - c.startTs) / Math.max(300, c.durationMs));
+  if (t >= 1) {
+    state.ultiCutIn = null;
+    return;
+  }
+
+  const easeOut = 1 - Math.pow(1 - Math.min(1, t / 0.28), 3);
+  const fadeOut = t > 0.8 ? Math.max(0, (1 - t) / 0.2) : 1;
+  const spin = t * 14;
+
+  // Cinematic dark vignette band
+  ctx.save();
+  ctx.fillStyle = `rgba(3, 7, 18, ${0.68 * fadeOut})`;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Diagonal burst lines in background
+  ctx.strokeStyle = `rgba(255, 255, 255, ${0.08 * fadeOut})`;
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 8; i++) {
+    const sy = 50 + i * 48;
+    ctx.beginPath();
+    ctx.moveTo(0, sy);
+    ctx.lineTo(canvas.width, sy - 40);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  const lCmd = c.leftCmd;
+  const rCmd = c.rightCmd;
+  const lColor = c.leftTint || (lCmd && lCmd.color) || "#38bdf8";
+  const rColor = c.rightTint || (rCmd && rCmd.color) || "#ef4444";
+
+  if (c.mode === "SOLO" || c.mode === "PVP_LEFT") {
+    const bx = -420 + 465 * easeOut;
+    drawUltiCutInBanner(ctx, lCmd, {
+      x: bx,
+      y: 125,
+      w: 500,
+      h: 170,
+      fromRight: false,
+      accentColor: lColor,
+      labelTop: c.leftTag || "🔥 OVERDRIVE AKTIF",
+      ultiTitle: lCmd?.ultiName,
+      alpha: fadeOut,
+    });
+    const charge = Math.min(1, t / 0.65);
+    const orbR = 14 + 34 * charge;
+    drawUltiEnergyOrb(560, 210, orbR, lColor, spin, charge);
+
+    if (t >= 0.64) {
+      const bt = (t - 0.64) / 0.36;
+      ctx.save();
+      ctx.globalAlpha = (1 - bt) * 0.85;
+      ctx.fillStyle = lColor;
+      ctx.beginPath();
+      ctx.moveTo(540, 210);
+      ctx.lineTo(540 + 620 * Math.min(1, bt * 1.6), 40);
+      ctx.lineTo(540 + 620 * Math.min(1, bt * 1.6), 380);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(560, 210, 48 + bt * 240, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+  } else if (c.mode === "PVP_RIGHT") {
+    const bx = 1080 - 495 * easeOut;
+    drawUltiCutInBanner(ctx, rCmd, {
+      x: bx,
+      y: 125,
+      w: 500,
+      h: 170,
+      fromRight: true,
+      accentColor: rColor,
+      labelTop: c.rightTag || "🔥 OVERDRIVE LAWAN",
+      ultiTitle: rCmd?.ultiName,
+      alpha: fadeOut,
+    });
+    const charge = Math.min(1, t / 0.65);
+    drawUltiEnergyOrb(540, 210, 14 + 34 * charge, rColor, -spin, charge);
+
+    if (t >= 0.64) {
+      const bt = (t - 0.64) / 0.36;
+      ctx.save();
+      ctx.globalAlpha = (1 - bt) * 0.85;
+      ctx.fillStyle = rColor;
+      ctx.beginPath();
+      ctx.moveTo(560, 210);
+      ctx.lineTo(560 - 620 * Math.min(1, bt * 1.6), 40);
+      ctx.lineTo(560 - 620 * Math.min(1, bt * 1.6), 380);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(540, 210, 48 + bt * 240, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+  } else if (c.mode === "COOP" || c.mode === "PVP_CLASH") {
+    const isClash = c.mode === "PVP_CLASH";
+    const lx = -430 + 465 * easeOut;
+    const rx = 1100 - 495 * easeOut;
+    drawUltiCutInBanner(ctx, lCmd, {
+      x: lx,
+      y: 62,
+      w: 460,
+      h: 132,
+      fromRight: false,
+      accentColor: lColor,
+      labelTop: isClash ? (c.leftTag || "BIRU • OVERDRIVE") : "🤝 DUO CO-OP KOMANDO 1",
+      ultiTitle: lCmd?.ultiName,
+      alpha: fadeOut,
+    });
+    drawUltiCutInBanner(ctx, rCmd, {
+      x: rx,
+      y: 226,
+      w: 460,
+      h: 132,
+      fromRight: true,
+      accentColor: rColor,
+      labelTop: isClash ? (c.rightTag || "MERAH • OVERDRIVE") : "🤝 DUO CO-OP KOMANDO 2",
+      ultiTitle: rCmd?.ultiName,
+      alpha: fadeOut,
+    });
+
+    const mergeT = Math.min(1, t / 0.66);
+    const lOrbX = 430 + 120 * Math.pow(mergeT, 1.5);
+    const rOrbX = 670 - 120 * Math.pow(mergeT, 1.5);
+    const orbR = 14 + 26 * mergeT;
+    drawUltiEnergyOrb(lOrbX, 175, orbR, lColor, spin, mergeT);
+    drawUltiEnergyOrb(rOrbX, 245, orbR, rColor, -spin, mergeT);
+
+    if (t >= 0.6) {
+      const bt = (t - 0.6) / 0.4;
+      ctx.save();
+      ctx.globalAlpha = (1 - bt) * 0.92;
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 4.5;
+      ctx.beginPath();
+      ctx.arc(550, 210, 28 + bt * 270, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = isClash ? "#f59e0b" : "#22c55e";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(550, 210, 14 + bt * 195, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Center clash/duo badge
+      ctx.fillStyle = "rgba(8, 14, 30, 0.88)";
+      drawRoundedRect(380, 188, 340, 44, 12);
+      ctx.fill();
+      ctx.strokeStyle = isClash ? "#fde047" : "#34d399";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = isClash ? "#fde047" : "#86efac";
+      ctx.font = "900 16px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(isClash ? "⚡ DUEL OVERDRIVE CLASH!" : "🤝 DUO OVERDRIVE ULTI!", 550, 216);
+      ctx.restore();
+    }
+  }
 }

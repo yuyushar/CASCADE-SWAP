@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <defs>
+    <linearGradient id="stewWhite" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="55%" stop-color="#e2e8f0"/>
+      <stop offset="100%" stop-color="#94a3b8"/>
+    </linearGradient>
+    <linearGradient id="stewGold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fde68a"/>
+      <stop offset="50%" stop-color="#d4af37"/>
+      <stop offset="100%" stop-color="#926c15"/>
+    </linearGradient>
+    <linearGradient id="stewMaroon" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#9f4a44"/>
+      <stop offset="100%" stop-color="#5c2321"/>
+    </linearGradient>
+    <radialGradient id="eyeGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ecfccb"/>
+      <stop offset="45%" stop-color="#84cc16"/>
+      <stop offset="100%" stop-color="#22c55e" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Hover aura -->
+  <ellipse cx="60" cy="109" rx="22" ry="4.5" fill="#22c55e" opacity="0.28"/>
+
+  <!-- Articulated Left Arm -->
+  <g>
+    <circle cx="32" cy="54" r="6" fill="url(#stewGold)" stroke="#1e293b" stroke-width="1.5"/>
+    <path d="M29 56 L18 76 L26 79 L35 58 Z" fill="url(#stewWhite)" stroke="#475569" stroke-width="1.3"/>
+    <circle cx="22" cy="77" r="4.5" fill="url(#stewGold)" stroke="#1e293b" stroke-width="1.2"/>
+    <path d="M19 80 L13 98 L21 100 L26 81 Z" fill="url(#stewWhite)" stroke="#475569" stroke-width="1.3"/>
+    <rect x="11" y="96" width="11" height="5" rx="2" fill="url(#stewGold)" stroke="#1e293b" stroke-width="1"/>
+  </g>
+
+  <!-- Articulated Right Arm -->
+  <g>
+    <circle cx="88" cy="54" r="6" fill="url(#stewGold)" stroke="#1e293b" stroke-width="1.5"/>
+    <path d="M91 56 L102 76 L94 79 L85 58 Z" fill="url(#stewWhite)" stroke="#475569" stroke-width="1.3"/>
+    <circle cx="98" cy="77" r="4.5" fill="url(#stewGold)" stroke="#1e293b" stroke-width="1.2"/>
+    <path d="M101 80 L107 98 L99 100 L94 81 Z" fill="url(#stewWhite)" stroke="#475569" stroke-width="1.3"/>
+    <rect x="98" y="96" width="11" height="5" rx="2" fill="url(#stewGold)" stroke="#1e293b" stroke-width="1"/>
+  </g>
+
+  <!-- Tapered Floating Egg/Mecha Core Body -->
+  <path d="M60 15 C81 15 90 36 86 58 C82 78 70 96 63 105 L57 105 C50 96 38 78 34 58 C30 36 39 15 60 15 Z"
+        fill="url(#stewWhite)" stroke="#334155" stroke-width="2"/>
+
+  <!-- Side Dark Ribbed Panels -->
+  <path d="M35 55 C36 69 43 79 49 85 L54 73 L41 53 Z" fill="#1e293b"/>
+  <path d="M85 55 C84 69 77 79 71 85 L66 73 L79 53 Z" fill="#1e293b"/>
+
+  <!-- Maroon Front Visor Plate -->
+  <path d="M35 46 C44 50 76 50 85 46 C84 61 77 71 60 77 C43 71 36 61 35 46 Z"
+        fill="url(#stewMaroon)" stroke="url(#stewGold)" stroke-width="2.6"/>
+
+  <!-- Gold Diagonal Trim Straps -->
+  <path d="M40 28 L49 38 L35 47" fill="none" stroke="url(#stewGold)" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M80 28 L71 38 L85 47" fill="none" stroke="url(#stewGold)" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M48 84 L60 74 L72 84" fill="none" stroke="url(#stewGold)" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M51 91 L60 83 L69 91" fill="none" stroke="url(#stewGold)" stroke-width="2" stroke-linejoin="round"/>
+
+  <!-- Central Golden Eye Bezel -->
+  <polygon points="60,26 76,39 60,52 44,39" fill="url(#stewGold)" stroke="#1e293b" stroke-width="1.8"/>
+  <polygon points="60,31 70,39 60,47 50,39" fill="#0f172a"/>
+  <circle cx="60" cy="39" r="9" fill="url(#eyeGlow)"/>
+  <circle cx="60" cy="39" r="4.3" fill="#a3e635" stroke="#ecfccb" stroke-width="1"/>
+</svg>

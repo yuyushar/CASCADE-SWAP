@@ -47,6 +47,7 @@ let state = {
   floatTexts: [],
   shieldWaves: [],
   auraRings: [],
+  ultiCutIn: null,
   shakeTime: 0,
   soundMuted: false,
   myReady: false,

@@ -24,7 +24,7 @@ function loadStage(idx) {
   const stageScale = 1 + idx * (diff.stageScaleStep || 0);
   const hpMult = diff.enemyHpMult || diff.enemyMult;
   const stageShieldStep =
-    diff.id === "nightmare" ? idx * 18 : diff.id === "hard" ? idx * 10 : idx * 2;
+    diff.id === "nightmare" ? idx * 14 : diff.id === "hard" ? idx * 9 : idx * 2;
 
   state.enemies = stg.enemies.map((e, i) => ({
     ...e,
@@ -396,6 +396,7 @@ async function executePetTurn(
   const isSupportCaster =
     u.rawId === "PATCH" ||
     u.rawId === "PULSE_WEAVER" ||
+    u.rawId === "AUREUS_STEWARD" ||
     u.rawId === "ARCANE_SERAPH" ||
     u.rawId === "CELESTIAL_KITSUNE" ||
     u.rawId === "KERNEL_DRAKE";
@@ -405,11 +406,15 @@ async function executePetTurn(
     u.rawId === "IRON_BASTION" ||
     u.rawId === "ASTRAL_COLOSSUS" ||
     u.rawId === "VANGUARD_RHINO" ||
+    u.rawId === "BASTION_MECHA" ||
     u.rawId === "OBSIDIAN_JUGGERNAUT" ||
+    u.rawId === "FORTRESS_COLOSSUS" ||
+    u.rawId === "SERAPHIM_ZERO" ||
     u.rawId === "SOVEREIGN_AEGIS";
   const isTriggerLink =
     u.rawId === "HOOK" ||
     u.rawId === "STORM_TALON" ||
+    u.rawId === "VALKYRIE_PRIME" ||
     u.rawId === "TEMPEST_ROC" ||
     u.rawId === "CHRONO_LYNX";
 
@@ -576,14 +581,85 @@ async function executePetTurn(
     SFX.buff();
     actorTeam.forEach((ally, idx) => {
       if (ally && ally.hp > 0) {
-        ally.atk += 30;
+        ally.atk += 24;
         ally.buffed = true;
-        grantShieldToTarget(ally, getPosHelper(isActorLeft, idx), 95, "#f59e0b");
+        grantShieldToTarget(ally, getPosHelper(isActorLeft, idx), 80, "#f59e0b");
       }
     });
     strikeFrontTarget(pos, oppTeam, isOppLeft, Math.round(u.atk * totalMult), u.color, false);
     await triggerAllyAt(nextStepSlot);
     await triggerAllyAt(next2StepSlot);
+  } else if (u.rawId === "AUREUS_STEWARD") {
+    const next = nextStepSlot >= 0 ? actorTeam[nextStepSlot] : null;
+    if (next && next.hp > 0) {
+      SFX.buff();
+      SFX.shield();
+      next.atk += 28;
+      next.buffed = true;
+      const nPos = getPosHelper(isActorLeft, nextStepSlot);
+      spawnBeam(pos.x, pos.y, nPos.x, nPos.y, "#34d399");
+      spawnAuraRing(nPos.x, nPos.y, "#34d399");
+      grantShieldToTarget(next, nPos, 36, "#d4af37");
+      spawnFloatText(nPos.x, nPos.y - 44, "+28 SRG!", "#a3e635");
+    } else {
+      spawnFloatText(pos.x, pos.y - 35, "TANPA TARGET", "#94a3b8");
+    }
+    strikeFrontTarget(pos, oppTeam, isOppLeft, Math.round(u.atk * totalMult), u.color, false);
+    await triggerAllyAt(nextStepSlot);
+  } else if (u.rawId === "BASTION_MECHA") {
+    SFX.shield();
+    actorTeam.forEach((ally, idx) => {
+      if (ally && ally.hp > 0) {
+        grantShieldToTarget(ally, getPosHelper(isActorLeft, idx), 45, "#38bdf8");
+      }
+    });
+    strikeFrontTarget(pos, oppTeam, isOppLeft, Math.round(u.atk * totalMult), u.color, false);
+  } else if (u.rawId === "VALKYRIE_PRIME") {
+    SFX.buff();
+    actorTeam.forEach((ally, idx) => {
+      if (ally && ally.hp > 0) {
+        ally.atk += 20;
+        ally.buffed = true;
+        spawnFloatText(getPosHelper(isActorLeft, idx).x, getPosHelper(isActorLeft, idx).y - 30, "+20 SRG", "#c084fc");
+      }
+    });
+    strikeFrontTarget(pos, oppTeam, isOppLeft, Math.round(u.atk * totalMult), u.color, false);
+    await triggerAllyAt(nextStepSlot);
+    await triggerAllyAt(next2StepSlot);
+  } else if (u.rawId === "FORTRESS_COLOSSUS") {
+    const aoeDmg = Math.round(52 * totalMult);
+    state.shakeTime = 12;
+    SFX.shield();
+    SFX.aoeEpic();
+    grantShieldToTarget(u, pos, 55, "#f87171");
+    oppTeam.forEach((en, eIdx) => {
+      if (en && en.hp > 0) {
+        const ePos = getPosHelper(isOppLeft, eIdx);
+        spawnBeam(pos.x, pos.y, ePos.x, ePos.y, "#f87171");
+        applyDamageToTarget(en, ePos, aoeDmg, isOppLeft ? "#ef4444" : "#fca5a5", false);
+      }
+    });
+    strikeFrontTarget(pos, oppTeam, isOppLeft, Math.round(u.atk * totalMult), u.color, false);
+  } else if (u.rawId === "SERAPHIM_ZERO") {
+    const aoeDmg = Math.round((u.atk + priorActiveCount * 36) * totalMult);
+    state.shakeTime = 16;
+    SFX.shield();
+    SFX.aoeEpic();
+    actorTeam.forEach((ally, idx) => {
+      if (ally && ally.hp > 0) {
+        ally.atk += 26;
+        ally.buffed = true;
+        grantShieldToTarget(ally, getPosHelper(isActorLeft, idx), 75, "#f59e0b");
+      }
+    });
+    oppTeam.forEach((en, eIdx) => {
+      if (en && en.hp > 0) {
+        const ePos = getPosHelper(isOppLeft, eIdx);
+        spawnBeam(pos.x, pos.y, ePos.x, ePos.y, "#a3e635");
+        applyDamageToTarget(en, ePos, aoeDmg, isOppLeft ? "#ef4444" : "#fca5a5", false);
+      }
+    });
+    await triggerAllyAt(nextStepSlot);
   } else if (u.rawId === "SHIELD") {
     SFX.shield();
     grantShieldToTarget(u, pos, 28, "#60a5fa");
@@ -901,7 +977,31 @@ async function deliverEnemyAttackWithShieldIntercept(
   }
 }
 
-async function runCommanderAssist(cmdObj, sorted, isRightSide = false, oppTeam = state.enemies, allyTeam = state.lineup) {
+async function playUltiCutIn({ mode, leftCmd, rightCmd = null, amHost = true }) {
+  const spd = Math.max(1, Number(state.battleSpeed) || 1);
+  const durationMs = Math.max(460, Math.round(1350 / Math.max(1, spd * 0.75)));
+  const isPvp = mode.startsWith("PVP_");
+  state.ultiCutIn = {
+    active: true,
+    startTs: performance.now(),
+    durationMs,
+    mode,
+    leftCmd,
+    rightCmd,
+    leftTint: isPvp ? (amHost ? "#38bdf8" : "#ef4444") : leftCmd?.color,
+    rightTint: isPvp ? (amHost ? "#ef4444" : "#38bdf8") : rightCmd?.color,
+    leftTag: isPvp ? (amHost ? "KAMU • OVERDRIVE ULTI" : "LAWAN • OVERDRIVE ULTI") : "🔥 OVERDRIVE ULTI",
+    rightTag: isPvp ? (amHost ? "LAWAN • OVERDRIVE ULTI" : "KAMU • OVERDRIVE ULTI") : "🔥 OVERDRIVE ULTI",
+  };
+  SFX.overdrive();
+  setTimeout(() => {
+    if (state.ultiCutIn) SFX.plasma();
+  }, Math.round(durationMs * 0.62));
+  await new Promise((r) => setTimeout(r, durationMs));
+  state.ultiCutIn = null;
+}
+
+async function runCommanderAssist(cmdObj, sorted, isRightSide = false, oppTeam = state.enemies, allyTeam = state.lineup, isRoundStart = true) {
   if (!cmdObj) return;
   const deckPos = isRightSide ? { x: 1020, y: 155 } : { x: 79, y: 146 };
   if (isRightSide) state.partnerAssistFlash = 22;
@@ -909,39 +1009,158 @@ async function runCommanderAssist(cmdObj, sorted, isRightSide = false, oppTeam =
 
   const isOppLeft = isRightSide;
   const eIdx = oppTeam.findIndex((e) => e && e.hp > 0);
-  if (cmdObj.assistType === "PLASMA" && eIdx !== -1) {
-    const ePos = getPosHelper(isOppLeft, eIdx);
-    SFX.plasma();
-    spawnBeam(deckPos.x, deckPos.y, ePos.x, ePos.y, cmdObj.color);
-    applyDamageToTarget(oppTeam[eIdx], ePos, 20, "#fca5a5", false);
+
+  if (cmdObj.assistType === "PLASMA") {
+    if (sorted && isRoundStart) {
+      SFX.plasma();
+      SFX.buff();
+      state.shakeTime = 10;
+      allyTeam.forEach((p) => {
+        if (p && p.hp > 0) {
+          p.atk += 12;
+          p.buffed = true;
+        }
+      });
+      oppTeam.forEach((en, idx) => {
+        if (en && en.hp > 0) {
+          const ePos = getPosHelper(isOppLeft, idx);
+          spawnBeam(deckPos.x, deckPos.y, ePos.x, ePos.y, cmdObj.color);
+          applyDamageToTarget(en, ePos, 28, "#fca5a5", false);
+        }
+      });
+    } else if (eIdx !== -1) {
+      const ePos = getPosHelper(isOppLeft, eIdx);
+      SFX.plasma();
+      spawnBeam(deckPos.x, deckPos.y, ePos.x, ePos.y, cmdObj.color);
+      applyDamageToTarget(oppTeam[eIdx], ePos, 20, "#fca5a5", false);
+    }
   } else if (cmdObj.assistType === "AEGIS") {
     SFX.shield();
+    const shieldAmt = sorted && isRoundStart ? 35 : 14;
     allyTeam.forEach((p, idx) => {
-      if (p && p.hp > 0) grantShieldToTarget(p, getPosHelper(!isRightSide, idx), 14, cmdObj.color);
+      if (p && p.hp > 0) grantShieldToTarget(p, getPosHelper(!isRightSide, idx), shieldAmt, cmdObj.color);
     });
-  } else if (cmdObj.assistType === "CHRONO" && sorted && eIdx !== -1) {
-    const ePos = getPosHelper(isOppLeft, eIdx);
+    if (sorted && isRoundStart && eIdx !== -1) {
+      const ePos = getPosHelper(isOppLeft, eIdx);
+      spawnBeam(deckPos.x, deckPos.y, ePos.x, ePos.y, cmdObj.color);
+      applyDamageToTarget(oppTeam[eIdx], ePos, 14, "#fca5a5", false);
+    }
+  } else if (cmdObj.assistType === "CHRONO" && sorted) {
     SFX.trigger();
-    spawnBeam(deckPos.x, deckPos.y, ePos.x, ePos.y, cmdObj.color);
-    applyDamageToTarget(oppTeam[eIdx], ePos, 26, "#fca5a5", false);
-  } else if (cmdObj.assistType === "SHADOW" && eIdx !== -1) {
-    const ePos = getPosHelper(isOppLeft, eIdx);
-    SFX.bite();
-    spawnBeam(deckPos.x, deckPos.y, ePos.x, ePos.y, cmdObj.color);
-    applyDamageToTarget(oppTeam[eIdx], ePos, 18, "#fca5a5", false);
+    state.shakeTime = 10;
+    oppTeam.forEach((en, idx) => {
+      if (en && en.hp > 0) {
+        const ePos = getPosHelper(isOppLeft, idx);
+        spawnBeam(deckPos.x, deckPos.y, ePos.x, ePos.y, cmdObj.color);
+        applyDamageToTarget(en, ePos, 24, "#fca5a5", false);
+      }
+    });
+    const ordered =
+      typeof getSequentialOrderedSlots === "function"
+        ? getSequentialOrderedSlots(allyTeam)
+        : allyTeam.map((u, idx) => (u ? { slotIdx: idx, unit: u } : null)).filter(Boolean);
+    const firstEntry = ordered.find((e) => e.unit && e.unit.hp > 0 && !e.unit.isJammed);
+    if (firstEntry && oppTeam.some((e) => e && e.hp > 0)) {
+      const aPos = getPosHelper(!isRightSide, firstEntry.slotIdx);
+      spawnAuraRing(aPos.x, aPos.y, cmdObj.color);
+      strikeFrontTarget(aPos, oppTeam, isOppLeft, Math.round(firstEntry.unit.atk * 0.7), cmdObj.color, false);
+    }
+  } else if (cmdObj.assistType === "SHADOW") {
+    if (sorted && isRoundStart) {
+      SFX.bite();
+      let targetIdx = -1;
+      let minHp = Infinity;
+      oppTeam.forEach((en, idx) => {
+        if (en && en.hp > 0 && en.hp < minHp) {
+          minHp = en.hp;
+          targetIdx = idx;
+        }
+      });
+      if (targetIdx !== -1) {
+        const ePos = getPosHelper(isOppLeft, targetIdx);
+        spawnBeam(deckPos.x, deckPos.y, ePos.x, ePos.y, cmdObj.color);
+        applyDamageToTarget(oppTeam[targetIdx], ePos, 55, "#fca5a5", false);
+      }
+      const ordered =
+        typeof getSequentialOrderedSlots === "function"
+          ? getSequentialOrderedSlots(allyTeam)
+          : allyTeam.map((u, idx) => (u ? { slotIdx: idx, unit: u } : null)).filter(Boolean);
+      const lastEntry = [...ordered].reverse().find((e) => e.unit && e.unit.hp > 0);
+      if (lastEntry) {
+        lastEntry.unit.atk += 20;
+        lastEntry.unit.buffed = true;
+        const lPos = getPosHelper(!isRightSide, lastEntry.slotIdx);
+        spawnFloatText(lPos.x, lPos.y - 36, "+20 NYX ULTI!", cmdObj.color);
+      }
+    } else if (eIdx !== -1) {
+      const ePos = getPosHelper(isOppLeft, eIdx);
+      SFX.bite();
+      spawnBeam(deckPos.x, deckPos.y, ePos.x, ePos.y, cmdObj.color);
+      applyDamageToTarget(oppTeam[eIdx], ePos, 18, "#fca5a5", false);
+    }
   } else if (cmdObj.assistType === "KERNEL") {
     SFX.shield();
+    const shAmt = sorted ? (isRoundStart ? 22 : 14) : 12;
+    const hpHeal = sorted ? (isRoundStart ? 22 : 10) : 0;
     allyTeam.forEach((p, idx) => {
-      if (p && p.hp > 0) grantShieldToTarget(p, getPosHelper(!isRightSide, idx), 12, cmdObj.color);
+      if (p && p.hp > 0) {
+        const aPos = getPosHelper(!isRightSide, idx);
+        if (hpHeal > 0) {
+          p.hp = Math.min(p.maxHp, p.hp + hpHeal);
+          spawnFloatText(aPos.x, aPos.y - 48, `+${hpHeal} HP`, "#22c55e");
+        }
+        grantShieldToTarget(p, aPos, shAmt, cmdObj.color);
+      }
     });
   } else if (cmdObj.assistType === "OVERCLOCK" && sorted) {
     SFX.buff();
-    spawnFloatText(deckPos.x, deckPos.y - 45, "LONJAKAN +15%", cmdObj.color);
+    SFX.aoeEpic();
+    spawnFloatText(deckPos.x, deckPos.y - 45, "LONJAKAN +50%!", cmdObj.color);
+    oppTeam.forEach((en, idx) => {
+      if (en && en.hp > 0) {
+        const ePos = getPosHelper(isOppLeft, idx);
+        spawnBeam(deckPos.x, deckPos.y, ePos.x, ePos.y, cmdObj.color);
+        applyDamageToTarget(en, ePos, 22, "#fca5a5", false);
+      }
+    });
+  } else if (cmdObj.assistType === "MECHA") {
+    if (sorted && isRoundStart) {
+      SFX.plasma();
+      SFX.shield();
+      state.shakeTime = 10;
+      oppTeam.forEach((en, idx) => {
+        if (en && en.hp > 0) {
+          const ePos = getPosHelper(isOppLeft, idx);
+          spawnBeam(deckPos.x, deckPos.y, ePos.x, ePos.y, cmdObj.color);
+          applyDamageToTarget(en, ePos, 30, "#fca5a5", false);
+        }
+      });
+      allyTeam.forEach((p, idx) => {
+        if (p && p.hp > 0) grantShieldToTarget(p, getPosHelper(!isRightSide, idx), 30, cmdObj.color);
+      });
+      const frontIdx = allyTeam.findIndex((p) => p && p.hp > 0);
+      if (frontIdx !== -1) {
+        allyTeam[frontIdx].atk += 12;
+        allyTeam[frontIdx].buffed = true;
+      }
+    } else {
+      if (eIdx !== -1) {
+        const ePos = getPosHelper(isOppLeft, eIdx);
+        SFX.plasma();
+        spawnBeam(deckPos.x, deckPos.y, ePos.x, ePos.y, cmdObj.color);
+        applyDamageToTarget(oppTeam[eIdx], ePos, 16, "#fca5a5", false);
+      }
+      const frontIdx = allyTeam.findIndex((p) => p && p.hp > 0);
+      if (frontIdx !== -1) {
+        grantShieldToTarget(allyTeam[frontIdx], getPosHelper(!isRightSide, frontIdx), 16, cmdObj.color);
+      }
+    }
   }
 }
 
 function finalizeBattleToPrep(label) {
   state.arenaPhase = "PREP";
+  state.ultiCutIn = null;
   state.myReady = false;
   state.partner.ready = false;
   state.activeStepIdx = -1;
@@ -993,10 +1212,18 @@ async function startBattleSequence() {
     prepareTeamForBattle(state.lineup, leadCmd, sorted);
 
     if (sorted) {
-      SFX.overdrive();
       state.battleBanner = "🔥 OVERDRIVE AKTIF! (+35% SRG & +40 PERISAI)";
-      spawnFloatText(330, 105, "OVERDRIVE AKTIF!", "#22c55e");
-      await sleep(820);
+      const isCoopDuo = state.gameMode === "COOP" && state.partner.connected;
+      const guestCmd = isCoopDuo
+        ? state.coopRole === "HOST"
+          ? state.partner.cmd
+          : state.cmd
+        : null;
+      await playUltiCutIn({
+        mode: isCoopDuo ? "COOP" : "SOLO",
+        leftCmd: leadCmd,
+        rightCmd: guestCmd,
+      });
       if (myRunId !== state.battleRunId) return;
     }
 
@@ -1005,16 +1232,18 @@ async function startBattleSequence() {
     let round = 1;
     while (round <= 9) {
       if (round === 1) {
-        state.battleBanner = `👑 KOMANDO ${leadCmd.name.toUpperCase()}!`;
-        await runCommanderAssist(leadCmd, sorted, false, state.enemies, state.lineup);
+        state.battleBanner = sorted
+          ? `🔥 ULTI KOMANDO ${leadCmd.name.toUpperCase()}!`
+          : `👑 KOMANDO ${leadCmd.name.toUpperCase()}!`;
+        await runCommanderAssist(leadCmd, sorted, false, state.enemies, state.lineup, true);
         if (state.gameMode === "COOP" && state.partner.connected) {
           const guestCmd = state.coopRole === "HOST" ? state.partner.cmd : state.cmd;
-          await runCommanderAssist(guestCmd, sorted, false, state.enemies, state.lineup);
+          await runCommanderAssist(guestCmd, sorted, false, state.enemies, state.lineup, true);
         }
         await sleep(340);
         if (myRunId !== state.battleRunId) return;
       } else if (leadCmd.assistType === "KERNEL") {
-        await runCommanderAssist(leadCmd, sorted, false, state.enemies, state.lineup);
+        await runCommanderAssist(leadCmd, sorted, false, state.enemies, state.lineup, false);
       }
 
       const odMult = sorted ? 1.35 + (leadCmd.aura.overdriveBonus || 0) : 1.0;
@@ -1282,11 +1511,19 @@ async function startPvpBattleSequence() {
     state._pvpRenderRight = rightTeam;
 
     state.battleBanner = `⚔️ DUEL 1V1 RONDE ${state.pvpRound}/9!`;
-    await sleep(600);
+    if (leftSorted && rightSorted) {
+      await playUltiCutIn({ mode: "PVP_CLASH", leftCmd, rightCmd, amHost });
+    } else if (leftSorted) {
+      await playUltiCutIn({ mode: "PVP_LEFT", leftCmd, rightCmd, amHost });
+    } else if (rightSorted) {
+      await playUltiCutIn({ mode: "PVP_RIGHT", leftCmd, rightCmd, amHost });
+    } else {
+      await sleep(500);
+    }
     if (myRunId !== state.battleRunId) return;
 
-    await runCommanderAssist(leftCmd, leftSorted, false, rightTeam, leftTeam);
-    await runCommanderAssist(rightCmd, rightSorted, true, leftTeam, rightTeam);
+    await runCommanderAssist(leftCmd, leftSorted, false, rightTeam, leftTeam, true);
+    await runCommanderAssist(rightCmd, rightSorted, true, leftTeam, rightTeam, true);
     await sleep(360);
     if (myRunId !== state.battleRunId) return;
 
@@ -1417,11 +1654,22 @@ function shuffleArr(arr) {
   return copy;
 }
 
+function shufflePgQuestion(q) {
+  if (q.type !== "PG" || !Array.isArray(q.opts)) return { ...q };
+  const tagged = q.opts.map((text, idx) => ({ text, isCorrect: idx === q.ans }));
+  const mixed = shuffleArr(tagged);
+  return {
+    ...q,
+    opts: mixed.map((item) => item.text),
+    ans: mixed.findIndex((item) => item.isCorrect),
+  };
+}
+
 function buildRandomizedQuiz() {
   const pgPool = shuffleArr(QUIZ_DATABASE.filter((q) => q.type === "PG"));
   const tfPool = shuffleArr(QUIZ_DATABASE.filter((q) => q.type === "TF"));
 
-  const selectedPG = pgPool.slice(0, 5);
+  const selectedPG = pgPool.slice(0, 5).map(shufflePgQuestion);
   const selectedTF = tfPool.slice(0, 2);
 
   return shuffleArr([...selectedPG, ...selectedTF]);

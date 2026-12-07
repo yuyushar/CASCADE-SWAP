@@ -34,11 +34,6 @@ function getSlotStatusMap(lineup) {
   return { disconnected, jammed };
 }
 
-function getDesyncSlotMap(lineup) {
-  const { disconnected, jammed } = getSlotStatusMap(lineup);
-  return lineup.map((_, i) => disconnected[i] || jammed[i]);
-}
-
 function pickWeightedShopPet(stageIdx) {
   const w = getStageRarityWeights(stageIdx);
   const r = Math.random();
@@ -96,10 +91,64 @@ function toggleTrackPet(petId) {
 // =========================================================
 let craftPopoverPinned = false;
 
+function getPetSequentialTip(petId) {
+  if (["PATCH", "PULSE_WEAVER", "CELESTIAL_KITSUNE"].includes(petId)) {
+    return "Taruh tepat SEBELUM Penyerang / Pemukul Kritis agar bonus Serangan (dan Perisai) aktif saat mereka menyerang.";
+  }
+  if (["SHIELD", "VANGUARD_RHINO"].includes(petId)) {
+    return "Taruh SETELAH Pet lain (Aksi #2 ke atas) agar Perisai pelindung ikut melapisi Pet Aksi sebelumnya.";
+  }
+  if (["STRIKE", "CRIMSON_BEHEMOTH", "ECLIPSE_PANTHER"].includes(petId)) {
+    return "Taruh SETELAH Pendukung (Patchkit, Aureus Steward, Kitsune, Seraph, dll.) untuk memicu Kritis 1.5x–2.0x!";
+  }
+  if (petId === "SERAPHIM_ZERO") {
+    return "Paling kuat di posisi tengah (misal Aksi #2–#4): dapat bonus +36 SRG per Aksi sebelumnya SEKALIGUS memicu Pet setelahnya!";
+  }
+  if (
+    [
+      "HOOK",
+      "AUREUS_STEWARD",
+      "STORM_TALON",
+      "AEGIS_LEVIATHAN",
+      "VALKYRIE_PRIME",
+      "ARCANE_SERAPH",
+      "KERNEL_DRAKE",
+      "SOVEREIGN_AEGIS",
+      "TEMPEST_ROC",
+    ].includes(petId)
+  ) {
+    return "Taruh SEBELUM Pet ber-SRG tinggi (Aksi #1–#4) agar efek Picu langsung memanggil Pet berikutnya untuk menyerang ekstra.";
+  }
+  if (
+    ["PULSE", "VOLTAIC_RAPTOR", "SOLAR_PHOENIX", "NOVA_VALIANT", "ASTRAL_SIMURGH"].includes(
+      petId,
+    )
+  ) {
+    return "Taruh di Aksi paling akhir (misal Aksi #4/#5) agar bonus Serangan dari Aksi-Aksi sebelumnya maksimal.";
+  }
+  if (
+    [
+      "IRON_BASTION",
+      "BASTION_MECHA",
+      "PLASMA_FENRIR",
+      "OBSIDIAN_JUGGERNAUT",
+      "FORTRESS_COLOSSUS",
+      "CHRONO_BAHAMUT",
+    ].includes(petId)
+  ) {
+    return "Taruh di Aksi awal (#1/#2) supaya Perisai/Serangan tim aktif duluan sebelum Penyerang belakang bertindak.";
+  }
+  return "Bebas ditempatkan di Aksi mana saja; efektif diletakkan sesudah Pendukung atau Pemicu.";
+}
+
 function buildCraftInspectorHtml(petId, pinned = false) {
   const pet = PET_CATALOG.find((p) => p.id === petId);
   if (!pet) return "";
   const rar = RARITY_CONFIG[pet.rarity] || RARITY_CONFIG.BASIC;
+  const [cMin, cMax] =
+    typeof getPetCsRange === "function"
+      ? getPetCsRange(pet)
+      : [rar.csMin, rar.csMax];
   const ownedIds = state.lineup.filter((u) => u).map((u) => u.rawId);
 
   const ownRecipe = RECIPES.find((r) => r.id === petId);
@@ -180,10 +229,11 @@ function buildCraftInspectorHtml(petId, pinned = false) {
   return `
     <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
       <div style="display:flex; align-items:center; gap:8px;">
-        <img src="${pet.sprite}" alt="${pet.name}" style="width:30px; height:30px; object-fit:contain;" />
+        <img src="${pet.sprite}" alt="${pet.name}" style="width:32px; height:32px; object-fit:contain;" />
         <div>
-          <strong style="color:${rar.color}; font-size:0.84rem; display:block;">${pet.name}</strong>
-          <span style="font-size:0.66rem; font-weight:800; color:${rar.color};">${rar.label} • ${pet.role} • HP:${pet.hp} SRG:${pet.atk}</span>
+          <strong style="color:${rar.color}; font-size:0.86rem; display:block;">${pet.name}</strong>
+          <span style="font-size:0.66rem; font-weight:800; color:${rar.color};">${rar.label} • ${pet.role} • CS ${cMin}-${cMax}</span>
+          <span style="font-size:0.66rem; color:var(--muted); display:block;">HP:${pet.hp} • SRG:${pet.atk} • Beli ${pet.cost}💰 / Lepas +${getPetSellRefund(pet.rarity)}💰</span>
         </div>
       </div>
       ${
@@ -191,6 +241,11 @@ function buildCraftInspectorHtml(petId, pinned = false) {
           ? `<button type="button" class="btn btn-red btn-sm" style="padding:2px 7px; font-size:0.7rem;" onclick="hideCraftPopover(true)">✕</button>`
           : ""
       }
+    </div>
+    <div class="craft-popover-sec">
+      <div style="font-size:0.7rem; font-weight:800; color:#86efac;">⚡ Kit &amp; Kemampuan:</div>
+      <div style="margin-top:3px; color:var(--text); font-size:0.74rem; line-height:1.4;">${pet.desc}</div>
+      <div style="margin-top:5px; font-size:0.69rem; color:#fde047; line-height:1.35;">🔗 <strong>Tip Aksi:</strong> ${getPetSequentialTip(pet.id)}</div>
     </div>
     ${materialsHtml}
     ${buildsIntoHtml}
@@ -230,8 +285,8 @@ function showCraftPopover(petId, evt, pinned = false) {
     y = rect.bottom + 8;
   }
 
-  const popW = 304;
-  const popH = 240;
+  const popW = pop.offsetWidth || 330;
+  const popH = pop.offsetHeight || 290;
   if (x + popW > vw - 10) x = Math.max(10, vw - popW - 10);
   if (y + popH > vh - 10) y = Math.max(10, vh - popH - 10);
   pop.style.left = x + "px";
@@ -363,7 +418,7 @@ function renderShop() {
           </div>
           <div style="display:flex; gap:6px; margin-top:8px;">
             <button class="btn btn-blue btn-sm" style="flex:1;" onclick="buyRawUnit(${idx})">Rekrut</button>
-            <button class="btn btn-teal btn-sm craft-trigger" title="Lihat pohon resep &amp; bahan" onclick="event.stopPropagation(); showCraftPopover('${item.id}', event, true)">ℹ️</button>
+            <button class="btn btn-teal btn-sm craft-trigger" title="Lihat detail Kit, Tip Aksi &amp; Resep" onclick="event.stopPropagation(); showCraftPopover('${item.id}', event, true)">ℹ️ Kit</button>
             <button class="btn btn-sm ${isManualTracked ? "btn-gold" : "btn-slate"}" title="Lacak Pet ini" onclick="toggleTrackPet('${item.id}')">🎯</button>
           </div>
         </div>
@@ -643,14 +698,17 @@ function craftRecipe(recId) {
 const SEQ_BUFFER_IDS = [
   "PATCH",
   "PULSE_WEAVER",
+  "AUREUS_STEWARD",
   "VOLTAIC_RAPTOR",
   "IRON_BASTION",
   "PLASMA_FENRIR",
+  "VALKYRIE_PRIME",
   "ARCANE_SERAPH",
   "KERNEL_DRAKE",
   "CELESTIAL_KITSUNE",
   "NOVA_VALIANT",
   "SOVEREIGN_AEGIS",
+  "SERAPHIM_ZERO",
   "CHRONO_BAHAMUT",
 ];
 
@@ -833,8 +891,10 @@ function evaluateLineupSequential(lineup) {
     } else if (
       [
         "HOOK",
+        "AUREUS_STEWARD",
         "STORM_TALON",
         "AEGIS_LEVIATHAN",
+        "VALKYRIE_PRIME",
         "ARCANE_SERAPH",
         "KERNEL_DRAKE",
         "SOVEREIGN_AEGIS",
@@ -848,13 +908,13 @@ function evaluateLineupSequential(lineup) {
         comboActive += 1;
       }
     } else if (
-      ["PULSE", "VOLTAIC_RAPTOR", "SOLAR_PHOENIX", "NOVA_VALIANT", "ASTRAL_SIMURGH"].includes(
+      ["PULSE", "VOLTAIC_RAPTOR", "SOLAR_PHOENIX", "NOVA_VALIANT", "SERAPHIM_ZERO", "ASTRAL_SIMURGH"].includes(
         u.rawId,
       )
     ) {
       possible += 1;
       comboPossible += 1;
-      if (okSlot && (priorOkUnits.length > 0 || (u.rawId === "VOLTAIC_RAPTOR" && nextOk))) {
+      if (okSlot && (priorOkUnits.length > 0 || (["VOLTAIC_RAPTOR", "SERAPHIM_ZERO"].includes(u.rawId) && nextOk))) {
         earned += 1;
         comboActive += 1;
       }
@@ -983,10 +1043,6 @@ function continueBubbleIteration() {
   broadcastSharedBoard();
 }
 
-function swapSlots(leftIdx, choice = "swap") {
-  bubbleCursorAction(leftIdx, choice);
-}
-
 function checkBubbleSorted() {
   const { disconnected, jammed } = getSlotStatusMap(state.lineup);
   if (disconnected.some(Boolean) || jammed.some(Boolean)) return false;
@@ -1046,11 +1102,17 @@ function getSequentialComboBadge(lineup, slotIdx, isDisc, isJam) {
       ? `<span class="seq-combo-pill ok">🔗 Kritis Siap!</span>`
       : "";
   }
+  if (u.rawId === "AUREUS_STEWARD") {
+    return nextEntry
+      ? `<span class="seq-combo-pill ok">🔗 +28 SRG & Picu ➔ Aksi #${stepPos + 2}</span>`
+      : `<span class="seq-combo-pill warn">⚠ Butuh Aksi #${stepPos + 2}</span>`;
+  }
   if (
     [
       "HOOK",
       "STORM_TALON",
       "AEGIS_LEVIATHAN",
+      "VALKYRIE_PRIME",
       "ARCANE_SERAPH",
       "KERNEL_DRAKE",
       "SOVEREIGN_AEGIS",
@@ -1062,20 +1124,25 @@ function getSequentialComboBadge(lineup, slotIdx, isDisc, isJam) {
       : `<span class="seq-combo-pill warn">⚠ Butuh Aksi #${stepPos + 2}</span>`;
   }
   if (
-    ["PULSE", "VOLTAIC_RAPTOR", "SOLAR_PHOENIX", "NOVA_VALIANT", "ASTRAL_SIMURGH"].includes(
+    ["PULSE", "VOLTAIC_RAPTOR", "SOLAR_PHOENIX", "NOVA_VALIANT", "SERAPHIM_ZERO", "ASTRAL_SIMURGH"].includes(
       u.rawId,
     )
   ) {
     const perBefore =
       u.rawId === "ASTRAL_SIMURGH"
         ? 45
-        : u.rawId === "NOVA_VALIANT"
-          ? 35
-          : u.rawId === "SOLAR_PHOENIX"
-            ? 30
-            : 18;
+        : u.rawId === "SERAPHIM_ZERO"
+          ? 36
+          : u.rawId === "NOVA_VALIANT"
+            ? 35
+            : u.rawId === "SOLAR_PHOENIX"
+              ? 30
+              : 18;
     if (priorUnits.length > 0) {
       return `<span class="seq-combo-pill ok">🔗 +${priorUnits.length * perBefore} SRG (${priorUnits.length} sblm)</span>`;
+    }
+    if (u.rawId === "SERAPHIM_ZERO" && nextEntry) {
+      return `<span class="seq-combo-pill ok">🔗 Picu ➔ Aksi #${stepPos + 2}</span>`;
     }
     return u.rawId === "VOLTAIC_RAPTOR" && nextEntry
       ? `<span class="seq-combo-pill ok">🔗 +14 SRG ➔ Aksi #${stepPos + 2}</span>`
@@ -1148,7 +1215,7 @@ function renderSeqStrip() {
           <div class="slot-status-row">${statusBadgeHtml}</div>
           <div class="slot-actions-row">
             <button class="btn btn-slate slot-sell-btn" ${locked ? "disabled" : ""} onclick="sellUnit(${i})">Lepas (+${refund}💰)</button>
-            <button class="btn btn-teal craft-trigger slot-info-btn" title="Lihat resep evolusi Pet ini" onclick="event.stopPropagation(); showCraftPopover('${u.rawId}', event, true)">ℹ️</button>
+            <button class="btn btn-teal craft-trigger slot-info-btn" title="Lihat detail Kit lengkap, Tip Aksi &amp; Resep Pet ini" onclick="event.stopPropagation(); showCraftPopover('${u.rawId}', event, true)">ℹ️ Kit</button>
           </div>
         </div>
       `;

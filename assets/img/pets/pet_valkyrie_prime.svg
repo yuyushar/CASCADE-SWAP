@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <defs>
+    <linearGradient id="vkWhite" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="100%" stop-color="#94a3b8"/>
+    </linearGradient>
+    <linearGradient id="vkWing" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#a855f7"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+  </defs>
+  <!-- Swept Thruster Wings -->
+  <polygon points="48,46 8,20 18,52 44,58" fill="url(#vkWing)" stroke="#e9d5ff" stroke-width="1.6"/>
+  <polygon points="72,46 112,20 102,52 76,58" fill="url(#vkWing)" stroke="#e9d5ff" stroke-width="1.6"/>
+  <polygon points="46,60 14,58 24,72 48,68" fill="#6366f1" opacity="0.85"/>
+  <polygon points="74,60 106,58 96,72 72,68" fill="#6366f1" opacity="0.85"/>
+  <!-- Legs -->
+  <polygon points="46,78 55,78 51,106 41,104" fill="#1e293b" stroke="#c084fc" stroke-width="1.6"/>
+  <polygon points="65,78 74,78 79,104 69,106" fill="#1e293b" stroke="#c084fc" stroke-width="1.6"/>
+  <!-- Slim Mecha Frame -->
+  <polygon points="43,40 77,40 71,78 49,78" fill="url(#vkWhite)" stroke="#a855f7" stroke-width="2"/>
+  <polygon points="50,48 70,48 66,68 54,68" fill="#581c87"/>
+  <polygon points="60,52 66,58 60,64 54,58" fill="#38bdf8"/>
+  <!-- Head + V-fin -->
+  <polygon points="48,22 72,22 74,39 46,39" fill="url(#vkWhite)" stroke="#a855f7" stroke-width="1.8"/>
+  <polygon points="50,29 70,29 67,34 53,34" fill="#38bdf8"/>
+  <polyline points="35,14 60,26 85,14" fill="none" stroke="#fde047" stroke-width="3" stroke-linecap="round"/>
+  <!-- Beam Lance -->
+  <line x1="94" y1="98" x2="94" y2="24" stroke="#38bdf8" stroke-width="3"/>
+  <polygon points="94,10 99,28 89,28" fill="#e0f2fe"/>
+</svg>

@@ -72,11 +72,11 @@
       "rarity": "RARE",
       "role": "Pelindung",
       "cost": 6,
-      "hp": 230,
-      "atk": 30,
+      "hp": 240,
+      "atk": 36,
       "color": "#60a5fa",
       "sprite": "assets/img/pets/pet_iron_bastion.svg",
-      "desc": "Serang 30 + beri +32 Perisai & +10 Serangan ke seluruh tim."
+      "desc": "Serang 36 + beri +32 Perisai & +10 Serangan ke seluruh tim."
     },
     {
       "id": "STORM_TALON",
@@ -85,11 +85,11 @@
       "rarity": "RARE",
       "role": "Pemicu",
       "cost": 6,
-      "hp": 185,
-      "atk": 48,
+      "hp": 205,
+      "atk": 50,
       "color": "#60a5fa",
       "sprite": "assets/img/pets/pet_storm_talon.svg",
-      "desc": "Serang 48 & picu serangan Pet pada Aksi berikutnya."
+      "desc": "Serang 50 & picu serangan Pet pada Aksi berikutnya."
     },
     {
       "id": "PLASMA_FENRIR",
@@ -124,11 +124,11 @@
       "rarity": "RARE",
       "role": "Pemicu",
       "cost": 6,
-      "hp": 185,
-      "atk": 40,
+      "hp": 200,
+      "atk": 44,
       "color": "#a855f7",
       "sprite": "assets/img/pets/pet_lynx.svg",
-      "desc": "Serang 2x (40 Serangan per hantaman) dengan presisi tinggi."
+      "desc": "Serang 2x (44 Serangan per hantaman) dengan presisi tinggi."
     },
     {
       "id": "VANGUARD_RHINO",
@@ -170,17 +170,43 @@
       "desc": "Beri +35 Serangan & +30 Perisai ke Aksi berikutnya, lalu serang 34."
     },
     {
+      "id": "AUREUS_STEWARD",
+      "name": "Aureus Steward",
+      "species": "Automaton Pelayan",
+      "rarity": "RARE",
+      "role": "Pendukung",
+      "cost": 6,
+      "hp": 215,
+      "atk": 40,
+      "color": "#34d399",
+      "sprite": "assets/img/pets/pet_aureus_steward.svg",
+      "desc": "[Mecha Pelayan] +28 SRG & +36 Perisai ke Aksi berikutnya, serang 40 & picu Aksi berikutnya!"
+    },
+    {
+      "id": "BASTION_MECHA",
+      "name": "Sentinel Frame-09",
+      "species": "Mecha Pelindung",
+      "rarity": "RARE",
+      "role": "Pelindung",
+      "cost": 6,
+      "hp": 250,
+      "atk": 44,
+      "color": "#38bdf8",
+      "sprite": "assets/img/pets/pet_bastion_mecha.svg",
+      "desc": "[Mecha Pelindung] Beri +45 Perisai seluruh tim, lalu serang 44!"
+    },
+    {
       "id": "SOLAR_PHOENIX",
       "name": "Solar Phoenix",
       "species": "Feniks Surya",
       "rarity": "EPIC",
       "role": "Pamungkas",
       "cost": 10,
-      "hp": 255,
-      "atk": 56,
+      "hp": 295,
+      "atk": 70,
       "color": "#fb923c",
       "sprite": "assets/img/pets/pet_flux.svg",
-      "desc": "Serangan 56, ditambah +30 untuk tiap Aksi aktif sebelum giliran ini."
+      "desc": "Serangan 70, ditambah +30 untuk tiap Aksi aktif sebelum giliran ini."
     },
     {
       "id": "SHADOW_HYDRA",
@@ -189,11 +215,11 @@
       "rarity": "EPIC",
       "role": "Penyerang",
       "cost": 10,
-      "hp": 260,
-      "atk": 58,
+      "hp": 295,
+      "atk": 68,
       "color": "#fb7185",
       "sprite": "assets/img/pets/pet_hydra.svg",
-      "desc": "Menggigit 2x (58 Serangan per hantaman) ke musuh terdepan."
+      "desc": "Menggigit 2x (68 Serangan per hantaman) ke musuh terdepan."
     },
     {
       "id": "CHRONO_WYRM",
@@ -248,17 +274,43 @@
       "desc": "Beri +26 Serangan tim, +45 ke Aksi berikutnya, serang 58 & picu Aksi berikutnya!"
     },
     {
+      "id": "VALKYRIE_PRIME",
+      "name": "Mecha Valkyrie-X",
+      "species": "Mecha Sayap Tempur",
+      "rarity": "EPIC",
+      "role": "Pemicu",
+      "cost": 10,
+      "hp": 280,
+      "atk": 68,
+      "color": "#c084fc",
+      "sprite": "assets/img/pets/pet_valkyrie_prime.svg",
+      "desc": "[Mecha Pemicu] +20 SRG tim, serang 68 & picu 2 Aksi berikutnya beruntun!"
+    },
+    {
+      "id": "FORTRESS_COLOSSUS",
+      "name": "Goliath Mech-MK4",
+      "species": "Mecha Artileri Berat",
+      "rarity": "EPIC",
+      "role": "Penyerang Area",
+      "cost": 10,
+      "hp": 355,
+      "atk": 62,
+      "color": "#f87171",
+      "sprite": "assets/img/pets/pet_fortress_colossus.svg",
+      "desc": "[Mecha Artileri] +55 Perisai diri, Area 52 ke SEMUA musuh & hantam 62!"
+    },
+    {
       "id": "CELESTIAL_KITSUNE",
       "name": "★ Celestial Kitsune",
       "species": "Rubah Ekor Sembilan",
       "rarity": "LEGENDARY",
       "role": "Pendukung",
       "cost": 15,
-      "hp": 310,
-      "atk": 55,
+      "hp": 350,
+      "atk": 70,
       "color": "#34d399",
       "sprite": "assets/img/pets/pet_kitsune.svg",
-      "desc": "[Pendukung Legendaris] Beri +32 Serangan tim & +45 ke Aksi berikutnya, plus serang 55."
+      "desc": "[Pendukung Legendaris] Beri +32 Serangan tim & +45 ke Aksi berikutnya, plus serang 70."
     },
     {
       "id": "ASTRAL_COLOSSUS",
@@ -267,11 +319,11 @@
       "rarity": "LEGENDARY",
       "role": "Pelindung",
       "cost": 15,
-      "hp": 420,
-      "atk": 55,
+      "hp": 470,
+      "atk": 76,
       "color": "#38bdf8",
       "sprite": "assets/img/pets/pet_colossus.svg",
-      "desc": "[Pelindung Legendaris] Beri +75 Perisai ke seluruh tim & serang 55."
+      "desc": "[Pelindung Legendaris] Beri +75 Perisai ke seluruh tim & serang 76."
     },
     {
       "id": "CRIMSON_BEHEMOTH",
@@ -293,11 +345,11 @@
       "rarity": "LEGENDARY",
       "role": "Pemicu",
       "cost": 15,
-      "hp": 315,
-      "atk": 74,
+      "hp": 355,
+      "atk": 88,
       "color": "#c084fc",
       "sprite": "assets/img/pets/pet_roc.svg",
-      "desc": "[Pemicu Legendaris] Serang 74 & picu 2 Aksi berikutnya beruntun!"
+      "desc": "[Pemicu Legendaris] Serang 88 & picu 2 Aksi berikutnya beruntun!"
     },
     {
       "id": "ASTRAL_SIMURGH",
@@ -306,11 +358,11 @@
       "rarity": "LEGENDARY",
       "role": "Pamungkas",
       "cost": 15,
-      "hp": 330,
-      "atk": 82,
+      "hp": 365,
+      "atk": 96,
       "color": "#fbbf24",
       "sprite": "assets/img/pets/pet_simurgh.svg",
-      "desc": "[Pamungkas Legendaris] Serangan 82 + tambahan +45 per Aksi sebelum giliran ini!"
+      "desc": "[Pamungkas Legendaris] Serangan 96 + tambahan +45 per Aksi sebelum giliran ini!"
     },
     {
       "id": "ECLIPSE_PANTHER",
@@ -319,11 +371,11 @@
       "rarity": "LEGENDARY",
       "role": "Penyerang",
       "cost": 15,
-      "hp": 345,
-      "atk": 88,
+      "hp": 350,
+      "atk": 76,
       "color": "#f59e0b",
       "sprite": "assets/img/pets/pet_eclipse_panther.svg",
-      "desc": "[Penyerang Legendaris] Tebas 2x (88/hit, 2.0x Kritis jika diperkuat) +35 Perisai tim!"
+      "desc": "[Penyerang Legendaris] Tebas 2x (76/hit, 2.0x Kritis jika diperkuat) +35 Perisai tim!"
     },
     {
       "id": "NOVA_VALIANT",
@@ -332,11 +384,11 @@
       "rarity": "LEGENDARY",
       "role": "Pamungkas",
       "cost": 15,
-      "hp": 380,
-      "atk": 95,
+      "hp": 390,
+      "atk": 88,
       "color": "#fb923c",
       "sprite": "assets/img/pets/pet_nova_valiant.svg",
-      "desc": "[Pamungkas Legendaris] +65 Perisai & +28 Serangan tim, ledakan SEMUA musuh (95 + 35/Aksi sblm)!"
+      "desc": "[Pamungkas Legendaris] +65 Perisai & +28 Serangan tim, ledakan SEMUA musuh (88 + 35/Aksi sblm)!"
     },
     {
       "id": "SOVEREIGN_AEGIS",
@@ -345,11 +397,11 @@
       "rarity": "LEGENDARY",
       "role": "Pelindung",
       "cost": 15,
-      "hp": 460,
-      "atk": 78,
+      "hp": 430,
+      "atk": 68,
       "color": "#f59e0b",
       "sprite": "assets/img/pets/pet_sovereign_aegis.svg",
-      "desc": "[Pelindung Legendaris] +95 Perisai & +30 Serangan tim, serang 78 & picu 2 Aksi berikutnya!"
+      "desc": "[Pelindung Legendaris] +80 Perisai & +24 Serangan tim, serang 68 & picu 2 Aksi berikutnya!"
     },
     {
       "id": "CHRONO_BAHAMUT",
@@ -358,11 +410,24 @@
       "rarity": "LEGENDARY",
       "role": "Penyerang Area",
       "cost": 15,
-      "hp": 390,
+      "hp": 400,
       "atk": 105,
       "color": "#f59e0b",
       "sprite": "assets/img/pets/pet_bahamut.svg",
       "desc": "[Area Legendaris] Serang SEMUA musuh (105) +50 Perisai & +22 Serangan tim!"
+    },
+    {
+      "id": "SERAPHIM_ZERO",
+      "name": "★ Seraphim Zero",
+      "species": "Mecha Agung Celestial",
+      "rarity": "LEGENDARY",
+      "role": "Pamungkas",
+      "cost": 15,
+      "hp": 410,
+      "atk": 82,
+      "color": "#f59e0b",
+      "sprite": "assets/img/pets/pet_seraphim_zero.svg",
+      "desc": "[Mecha Legendaris] +75 Perisai & +26 SRG tim, ledakan SEMUA musuh (82 + 36/Aksi sblm) & picu Aksi berikutnya!"
     },
     {
       "id": "APEX_AETHELION",
@@ -452,6 +517,24 @@
       ]
     },
     {
+      "id": "AUREUS_STEWARD",
+      "rarity": "RARE",
+      "recommendedFor": "stella",
+      "ingredients": [
+        "PATCH",
+        "HOOK"
+      ]
+    },
+    {
+      "id": "BASTION_MECHA",
+      "rarity": "RARE",
+      "recommendedFor": null,
+      "ingredients": [
+        "SHIELD",
+        "PULSE"
+      ]
+    },
+    {
       "id": "CHRONO_WYRM",
       "rarity": "EPIC",
       "recommendedFor": null,
@@ -503,6 +586,24 @@
       "ingredients": [
         "PULSE_WEAVER",
         "HOOK"
+      ]
+    },
+    {
+      "id": "VALKYRIE_PRIME",
+      "rarity": "EPIC",
+      "recommendedFor": "kaelen",
+      "ingredients": [
+        "AUREUS_STEWARD",
+        "STRIKE"
+      ]
+    },
+    {
+      "id": "FORTRESS_COLOSSUS",
+      "rarity": "EPIC",
+      "recommendedFor": "orion",
+      "ingredients": [
+        "BASTION_MECHA",
+        "PULSE"
       ]
     },
     {
@@ -584,6 +685,15 @@
       "ingredients": [
         "KERNEL_DRAKE",
         "ARCANE_SERAPH"
+      ]
+    },
+    {
+      "id": "SERAPHIM_ZERO",
+      "rarity": "LEGENDARY",
+      "recommendedFor": "stella",
+      "ingredients": [
+        "AUREUS_STEWARD",
+        "FORTRESS_COLOSSUS"
       ]
     },
     {

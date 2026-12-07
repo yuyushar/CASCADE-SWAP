@@ -232,8 +232,10 @@
 .craft-popover {
   position: fixed;
   z-index: 250;
-  width: 300px;
+  width: 330px;
   max-width: calc(100vw - 20px);
+  max-height: calc(100dvh - 20px);
+  overflow-y: auto;
   background: linear-gradient(155deg, #0d162c, #181a3d);
   border: 2px solid var(--accent);
   border-radius: 12px;

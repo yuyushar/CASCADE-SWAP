@@ -169,12 +169,6 @@ select:focus {
   gap: 14px;
 }
 
-.name-class-grid {
-  display: grid;
-  grid-template-columns: 2fr 1fr;
-  gap: 10px;
-}
-
 .eval-intro-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -192,7 +186,6 @@ select:focus {
     margin-bottom: 10px;
     border-radius: 12px;
   }
-  .name-class-grid,
   .eval-intro-grid {
     grid-template-columns: 1fr;
   }

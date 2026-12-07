@@ -144,6 +144,11 @@ function openCommanderSkillModal() {
         <div class="cmd-aura-box" style="margin-top:10px;">
           <strong style="font-size:0.74rem; color:var(--gold);">★ AURA &amp; SKILL ASSIST:</strong>
           <p style="font-size:0.82rem; color:var(--text); margin-top:3px; line-height:1.45;">${cmdObj.auraDesc}</p>
+          ${
+            cmdObj.ultiName
+              ? `<div style="margin-top:6px; padding-top:6px; border-top:1px dashed rgba(245,158,11,0.35);"><strong style="font-size:0.73rem; color:#86efac;">🔥 ULTI OVERDRIVE — ${cmdObj.ultiName}:</strong><p style="font-size:0.8rem; color:var(--text); margin-top:2px; line-height:1.4;">${cmdObj.ultiDesc}</p></div>`
+              : ""
+          }
         </div>
         ${
           sigRecs.length
@@ -321,7 +326,7 @@ function resetBubbleSortAnim() {
   bubAnimSorted = false;
   renderBubbleSortBars(-1, -1, "");
   const st = document.getElementById("bubAnimStatus");
-  if (st) st.innerText = "Siap menyorot indeks [0] dan [1] (Putaran 1).";
+  if (st) st.innerText = "Siap menyorot indeks [0] dan [1] (Iterasi 1).";
 }
 
 function renderBubbleSortBars(cmpA, cmpB, mode) {
@@ -374,7 +379,7 @@ function stepBubbleSortAnim() {
     SFX.click();
     renderBubbleSortBars(bubAnimI, bubAnimI + 1, "comparing");
     if (st) {
-      st.innerText = `Putaran ${bubAnimPass}: Sorot [${bubAnimI}] (${left}) & [${bubAnimI + 1}] (${right}) ➔ Periksa urutan...`;
+      st.innerText = `Iterasi ${bubAnimPass}: Sorot [${bubAnimI}] (${left}) & [${bubAnimI + 1}] (${right}) ➔ Periksa urutan...`;
     }
     bubAnimPhase = "ACT";
     return;
@@ -390,13 +395,13 @@ function stepBubbleSortAnim() {
     bubAnimSwaps++;
     renderBubbleSortBars(bubAnimI, bubAnimI + 1, "swapping");
     if (st) {
-      st.innerText = `Putaran ${bubAnimPass}: ${left} > ${right} ➔ TUKAR! (Total: ${bubAnimSwaps})`;
+      st.innerText = `Iterasi ${bubAnimPass}: ${left} > ${right} ➔ TUKAR! (Total: ${bubAnimSwaps})`;
     }
   } else {
     SFX.click();
     renderBubbleSortBars(bubAnimI, bubAnimI + 1, "kept");
     if (st) {
-      st.innerText = `Putaran ${bubAnimPass}: ${left} ≤ ${right} ➔ Tetap, lanjut!`;
+      st.innerText = `Iterasi ${bubAnimPass}: ${left} ≤ ${right} ➔ Tetap, lanjut!`;
     }
   }
 
@@ -442,25 +447,25 @@ const TUTORIAL_STEPS = [
     zoneId: "tutUiTopbar",
     title: "Alur 1: Toko Pet, Sintesis & Kontrol Arena",
     materiLink: "Belanja, Evolusi & Pengelolaan Koin",
-    desc: "Gunakan 🛒 Toko Pet untuk merekrut Pet (harga seragam: Dasar 3, Langka 6, Epik 10, Legendaris 15 Koin; acak manual 1 Koin, gratis tiap ganti tahap) dan 🧬 Sintesis untuk menggabungkan bahan di tim secara gratis. Cek pasif Komandan lewat 👑 Komandan. Menang memberi +11–13 Koin & kalah tetap dapat kompensasi (+8 dasar). Saat siap, tekan ⚔️ MULAI BERTARUNG / ✅ SIAP kapan saja!",
+    desc: "Gunakan 🛒 Toko Pet untuk merekrut dari 34 Pet termasuk seri Mecha (harga seragam: Dasar 3, Langka 6, Epik 10, Legendaris 15 Koin; acak manual 1 Koin) dan 🧬 Sintesis untuk menggabungkan bahan di tim secara gratis. Cek pasif Komandan lewat 👑 Komandan. Menang memberi +11–13 Koin & kalah tetap dapat kompensasi (+8 dasar). Saat siap, tekan ⚔️ MULAI BERTARUNG / ✅ SIAP kapan saja!",
   },
   {
     zoneId: "tutUiStrip",
-    title: "Alur 2: Bubble Sort (⇄ Tukar / ➔ Tetap) + Aksi Sequential",
-    materiLink: "Konsep Inti: Bubble Sort (CS) & Sequential (Aksi)",
-    desc: "1) Di jalur bawah, kamu bebas memilih ⇄ Tukar atau ➔ Tetap dari kiri ke kanan (aturan Bubble Sort naik: tukar jika CS kiri > CS kanan). Sampai ujung kanan, klik 🔁 Lanjut Iterasi di jalur slot bila ingin menyisir lagi dari Slot #1. 2) Atur urutan eksekusi Sequential (◀ Aksi #1–#5 ▶) agar Pendukung & Pemicu berjalan sebelum Penyerang!",
+    title: "Alur 2: Bubble Sort (⇄ Tukar / ➔ Tetap), Sequential & Info Kit",
+    materiLink: "Konsep Inti: Bubble Sort (CS), Sequential (Aksi) & Kit Pet",
+    desc: "1) Di jalur bawah, bebas pilih ⇄ Tukar atau ➔ Tetap dari kiri ke kanan; sampai ujung kanan, klik 🔁 Lanjut Iterasi di jalur slot bila ingin menyisir lagi. 2) Atur urutan Sequential (◀ Aksi #1–#5 ▶) agar Pendukung/Pemicu (badge hijau 🔗 Picu / +SRG) aktif sebelum Penyerang! 3) Klik ℹ️ Kit di kartu untuk membaca kemampuan lengkap, tips Aksi, dan resep evolusinya.",
   },
   {
     zoneId: "tutUiOverdrive",
-    title: "Alur 3: Mode Uji Netral & Overdrive",
-    materiLink: "Pengujian Mandiri & Penilaian Akhir",
-    desc: "Selama persiapan, perbandingan (CS 20 | 12) dan langkah (0x langkah) ditampilkan netral tanpa bocoran benar/salah. Hasilnya langsung diuji saat bertarung: jika seluruh Pet rapat dan CS urut Kecil ➔ Besar, 🔥 Overdrive (+35% Serangan & +40 Perisai) aktif! Di akhir sesi, ada 7 soal Evaluasi (Kuis 55%, Bubble Sort 15%, Sequential 10%, Arena 20%).",
+    title: "Alur 3: Mode Uji Netral, Overdrive & Ulti Komandan",
+    materiLink: "Syarat Ulti Komandan & Penilaian Akhir",
+    desc: "Selama persiapan, perbandingan (CS 20 | 12) dan langkah (0x langkah) ditampilkan netral tanpa bocoran. Saat bertarung: jika seluruh Pet rapat dan CS urut Kecil ➔ Besar, 🔥 Overdrive (+35% Serangan & +40 Perisai) aktif sekaligus menyalakan 🔥 ULTI KOMANDAN (Solo, Duo Co-op, atau Clash di Duel 1v1)! Di akhir sesi, ada 7 soal Evaluasi (Kuis 55%, Bubble Sort 15%, Sequential 10%, Arena 20%).",
   },
   {
     zoneId: "tutUiCanvas",
     title: "Alur 4: Jalannya Pertarungan & Mode Bermain",
-    materiLink: "Lawan AI • Co-op • Duel 1v1",
-    desc: "Di kiri arena, Komandan memberi Aura & bantuan (di Duel 1v1: garis Biru = Kamu, Merah = Lawan). Pet beraksi berurutan sesuai Aksi #1 ➔ #5. Pilih 3 mode seru: Lawan AI (Normal 5 / Sulit 6 / Taktis 7 tahap), Co-op (1 dek & koin bersama mengikuti kesulitan), atau Duel 1v1 (9 Ronde, pertama raih 5 menang).",
+    materiLink: "7 Komandan • Lawan AI • Co-op • Duel 1v1",
+    desc: "Di kiri arena, 1 dari 7 Komandan (termasuk Stella Arsitek Mecha) memberi Aura & bantuan (di Duel 1v1: garis Biru = Kamu, Merah = Lawan). Pet beraksi sesuai Aksi #1 ➔ #5. Pilih 3 mode: Lawan AI (Normal 5 / Sulit 6 / Taktis 7 tahap ber-HP tebal), Co-op (1 dek & koin bersama mengikuti kesulitan), atau Duel 1v1 (9 Ronde, target 5 menang).",
   },
 ];
 
@@ -513,7 +518,7 @@ function nextTutorialStep() {
 }
 
 // =========================================================
-// PILIH COMMANDER (3 ACAK DARI 6 COMMANDER, TANPA ACAK ULANG)
+// PILIH COMMANDER (3 ACAK DARI 7 COMMANDER, TANPA ACAK ULANG)
 // =========================================================
 function rollRandomCommanders() {
   const pool = [...COMMANDERS];
@@ -547,6 +552,11 @@ function renderCommanders() {
         <div class="cmd-aura-box">
           <span style="color:var(--gold); font-weight:800; font-size:0.74rem;">★ AURA PET:</span>
           <p style="font-size:0.78rem; color:var(--text); margin-top:2px; line-height:1.4;">${c.auraDesc}</p>
+          ${
+            c.ultiName
+              ? `<span style="color:#86efac; font-weight:800; font-size:0.71rem; display:block; margin-top:5px;">🔥 ULTI (Overdrive): ${c.ultiName}</span><p style="font-size:0.74rem; color:var(--muted); margin-top:1px; line-height:1.35;">${c.ultiDesc}</p>`
+              : ""
+          }
         </div>
         <p style="font-size:0.75rem; color:var(--muted); margin-top:8px; line-height:1.4;">${c.desc}</p>
       </div>
@@ -615,10 +625,24 @@ function createPetInstance(tpl, forcedCs = null, forcedExecOrder = null) {
   };
 }
 
+function rollStarterPetTemplate(usedIds, rareChance = 0.1) {
+  const targetRarity = Math.random() < rareChance ? "RARE" : "BASIC";
+  let pool = PET_CATALOG.filter(
+    (p) => p.rarity === targetRarity && !usedIds.has(p.id),
+  );
+  if (pool.length === 0) {
+    pool = PET_CATALOG.filter((p) => p.rarity === "BASIC" && !usedIds.has(p.id));
+  }
+  const picked = pool[Math.floor(Math.random() * pool.length)];
+  usedIds.add(picked.id);
+  return picked;
+}
+
 function enterArena() {
   SFX.click();
   enterLandscapeFullscreen(false);
   state.battleRunId++;
+  state.ultiCutIn = null;
   state.arenaPhase = "PREP";
   state.activeStepIdx = -1;
   state.activeEnemyStepIdx = -1;
@@ -656,19 +680,13 @@ function enterArena() {
   if (state.gameMode === "PVP") baseCoins = 12;
   state.coins = baseCoins + (state.cmd.aura.starterCoins || 0);
 
-  // Starter Opsi A:
-  // Slot #1 Fangbyte (CS 20, Aksi #1) & Slot #2 Patchkit (CS 12, Aksi #2)
-  // 1) Bubble Sort kiri->kanan memindahkan Patchkit (CS 12) ke Slot #1.
-  // 2) Sequential menukar Aksi #1 <-> Aksi #2 agar Patchkit membuff Fangbyte sebelum menyerang!
-  const pPatch = PET_CATALOG.find((p) => p.id === "PATCH");
-  const pStrike = PET_CATALOG.find((p) => p.id === "STRIKE");
-  state.lineup = [
-    createPetInstance(pStrike, 20, 1),
-    createPetInstance(pPatch, 12, 2),
-    null,
-    null,
-    null,
-  ];
+  // 2 Pet awal acak: dominan Dasar (90%), peluang kecil Langka (10% per slot), tanpa duplikat
+  const usedStarterIds = new Set();
+  const starterTpl1 = rollStarterPetTemplate(usedStarterIds, 0.1);
+  const starterTpl2 = rollStarterPetTemplate(usedStarterIds, 0.1);
+  const starter1 = createPetInstance(starterTpl1, null, 1);
+  const starter2 = createPetInstance(starterTpl2, null, 2);
+  state.lineup = [starter1, starter2, null, null, null];
 
   const actionBtn = document.getElementById("battleActionBtn");
   actionBtn.disabled = false;
@@ -705,6 +723,14 @@ function enterArena() {
   if (typeof syncReadyUiAndAlerts === "function") syncReadyUiAndAlerts();
   showScreen("arena");
 
+  if (!(state.gameMode === "COOP" && state.coopRole === "GUEST")) {
+    const rareHits = [starter1, starter2].filter((u) => u.rarity === "RARE").length;
+    notifyToast(
+      `🎲 Pet awal: ${starter1.name} & ${starter2.name}${rareHits > 0 ? " (Hoki Langka!)" : ""}`,
+      rareHits > 0 ? "ok" : "info",
+    );
+  }
+
   setTimeout(() => autoOpenShopOnStagePrep(), 220);
 }
 
@@ -728,6 +754,7 @@ function confirmExitToMenu() {
     "Progres pertarungan pada sesi ini akan diulang dari awal.",
     () => {
       state.battleRunId++;
+      state.ultiCutIn = null;
       state.arenaPhase = "PREP";
       state.activeStepIdx = -1;
       state.battleBanner = "";
@@ -746,6 +773,7 @@ function confirmExitToMenu() {
 function returnToMenuAfterEval() {
   SFX.click();
   state.battleRunId++;
+  state.ultiCutIn = null;
   state.arenaPhase = "PREP";
   state.myReady = false;
   state.partner.ready = false;

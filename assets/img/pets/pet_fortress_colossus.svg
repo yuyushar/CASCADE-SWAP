@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <defs>
+    <linearGradient id="fcRed" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f87171"/>
+      <stop offset="55%" stop-color="#b91c1c"/>
+      <stop offset="100%" stop-color="#450a0a"/>
+    </linearGradient>
+    <linearGradient id="fcMetal" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#cbd5e1"/>
+      <stop offset="100%" stop-color="#475569"/>
+    </linearGradient>
+  </defs>
+  <!-- Twin Shoulder Railguns -->
+  <rect x="20" y="16" width="12" height="32" rx="3" fill="#334155" stroke="#f59e0b" stroke-width="1.8"/>
+  <rect x="88" y="16" width="12" height="32" rx="3" fill="#334155" stroke="#f59e0b" stroke-width="1.8"/>
+  <circle cx="26" cy="18" r="4" fill="#fb923c"/>
+  <circle cx="94" cy="18" r="4" fill="#fb923c"/>
+  <!-- Heavy Legs -->
+  <rect x="33" y="82" width="18" height="24" rx="4" fill="#1e293b" stroke="#ef4444" stroke-width="2"/>
+  <rect x="69" y="82" width="18" height="24" rx="4" fill="#1e293b" stroke="#ef4444" stroke-width="2"/>
+  <!-- Arms -->
+  <rect x="12" y="46" width="18" height="34" rx="5" fill="url(#fcRed)" stroke="#fca5a5" stroke-width="1.8"/>
+  <rect x="90" y="46" width="18" height="34" rx="5" fill="url(#fcRed)" stroke="#fca5a5" stroke-width="1.8"/>
+  <!-- Massive Torso -->
+  <polygon points="30,38 90,38 84,84 36,84" fill="url(#fcRed)" stroke="#fde047" stroke-width="2.2"/>
+  <polygon points="40,48 80,48 74,74 46,74" fill="url(#fcMetal)"/>
+  <!-- Glowing Reactor -->
+  <circle cx="60" cy="61" r="10" fill="#f97316" stroke="#fde047" stroke-width="2"/>
+  <circle cx="60" cy="61" r="4" fill="#fef08a"/>
+  <!-- Armored Head -->
+  <polygon points="44,22 76,22 78,38 42,38" fill="url(#fcMetal)" stroke="#ef4444" stroke-width="2"/>
+  <rect x="47" y="28" width="26" height="5" rx="2" fill="#f59e0b"/>
+</svg>

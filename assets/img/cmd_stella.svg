@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+  <defs>
+    <radialGradient id="bgGlow" cx="50%" cy="42%" r="65%">
+      <stop offset="0%" stop-color="#13334c"/>
+      <stop offset="55%" stop-color="#0a1628"/>
+      <stop offset="100%" stop-color="#040812"/>
+    </radialGradient>
+    <linearGradient id="hairBase" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#e2e8f0"/>
+      <stop offset="50%" stop-color="#94a3b8"/>
+      <stop offset="100%" stop-color="#475569"/>
+    </linearGradient>
+    <linearGradient id="hairBack" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#64748b"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+    <linearGradient id="skinGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fde8d7"/>
+      <stop offset="100%" stop-color="#e8bfa8"/>
+    </linearGradient>
+    <linearGradient id="suitWhite" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="60%" stop-color="#cbd5e1"/>
+      <stop offset="100%" stop-color="#64748b"/>
+    </linearGradient>
+    <linearGradient id="goldTrim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="55%" stop-color="#eab308"/>
+      <stop offset="100%" stop-color="#a16207"/>
+    </linearGradient>
+    <linearGradient id="holoCyan" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.7"/>
+      <stop offset="100%" stop-color="#22d3ee" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Futuristic Mecha Hangar / Command Bridge Backdrop -->
+  <rect width="400" height="400" fill="url(#bgGlow)"/>
+  <g stroke="#22d3ee" stroke-opacity="0.16" fill="none" stroke-width="1.5">
+    <polygon points="55,70 85,52 115,70 115,106 85,124 55,106"/>
+    <polygon points="85,124 115,106 145,124 145,160 115,178 85,160"/>
+    <polygon points="285,68 315,50 345,68 345,104 315,122 285,104"/>
+    <line x1="0" y1="310" x2="400" y2="310"/>
+    <line x1="20" y1="340" x2="140" y2="275"/>
+    <line x1="380" y1="340" x2="260" y2="275"/>
+  </g>
+  <rect x="24" y="255" width="76" height="44" rx="5" fill="#0e2238" stroke="#22d3ee" stroke-opacity="0.35"/>
+  <rect x="300" y="255" width="76" height="44" rx="5" fill="#0e2238" stroke="#22d3ee" stroke-opacity="0.35"/>
+  <circle cx="200" cy="175" r="135" fill="#22d3ee" opacity="0.08"/>
+
+  <!-- Back Ash-Gray Hair Silhouette -->
+  <path d="M118,125 C104,175 104,242 126,282 L274,282 C296,242 296,175 282,125 C270,70 240,48 200,48 C160,48 130,70 118,125 Z"
+        fill="url(#hairBack)" stroke="#0f172a" stroke-width="2.5"/>
+
+  <!-- Neck & Cyber Collar Under-suit -->
+  <path d="M174,218 L174,268 L226,268 L226,218 Z" fill="url(#skinGrad)"/>
+  <path d="M174,218 Q200,236 226,218 L226,232 Q200,248 174,232 Z" fill="#c99b84" opacity="0.65"/>
+  <path d="M158,242 L176,266 L224,266 L242,242 L252,295 L148,295 Z" fill="#0f172a" stroke="#334155" stroke-width="2"/>
+  <path d="M178,248 L200,266 L222,248" fill="none" stroke="#22d3ee" stroke-width="2"/>
+
+  <!-- Mecha Pilot Jacket / Armor Shoulders -->
+  <path d="M72,400 L96,304 C112,268 142,256 168,256 L200,290 L232,256 C258,256 288,268 304,304 L328,400 Z"
+        fill="url(#suitWhite)" stroke="#1e293b" stroke-width="3"/>
+  <!-- High Mecha Collar -->
+  <path d="M138,254 L164,236 L176,266 L154,286 Z" fill="#1e293b" stroke="url(#goldTrim)" stroke-width="2"/>
+  <path d="M262,254 L236,236 L224,266 L246,286 Z" fill="#1e293b" stroke="url(#goldTrim)" stroke-width="2"/>
+  <!-- Dark Chest Core Plate -->
+  <polygon points="154,286 200,322 246,286 232,400 168,400" fill="#0f172a" stroke="url(#goldTrim)" stroke-width="2.5"/>
+  <!-- Glowing Mecha Core Emblem -->
+  <polygon points="200,316 224,340 200,364 176,340" fill="#164e63" stroke="url(#goldTrim)" stroke-width="2.5"/>
+  <polygon points="200,324 214,340 200,356 186,340" fill="#22d3ee"/>
+  <circle cx="200" cy="340" r="5" fill="#a3e635"/>
+  <!-- Shoulder Armor Pauldrons -->
+  <path d="M88,314 C104,282 132,272 152,278 L142,324 L94,340 Z" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+  <polygon points="118,296 134,302 126,318 112,312" fill="#22d3ee" opacity="0.85"/>
+  <path d="M312,314 C296,282 268,272 248,278 L258,324 L306,340 Z" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+  <polygon points="282,296 266,302 274,318 288,312" fill="#22d3ee" opacity="0.85"/>
+
+  <!-- Anime Face Contour -->
+  <path d="M142,138 C142,102 168,86 200,86 C232,86 258,102 258,138 C258,176 244,205 224,220 C212,229 206,232 200,232 C194,232 188,229 176,220 C156,205 142,176 142,138 Z"
+        fill="url(#skinGrad)" stroke="#475569" stroke-width="2"/>
+
+  <!-- Eyes (Sharp Confident Teal-Emerald Eyes) -->
+  <g>
+    <!-- Left Eye -->
+    <path d="M156,154 Q171,146 186,155 Q172,168 156,158 Z" fill="#ffffff"/>
+    <circle cx="171" cy="156" r="7.5" fill="#0f766e"/>
+    <circle cx="171" cy="157" r="4.2" fill="#042f2e"/>
+    <circle cx="173" cy="153" r="2.2" fill="#ffffff"/>
+    <path d="M154,154 Q171,144 188,154" fill="none" stroke="#0f172a" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M156,141 Q172,136 186,142" fill="none" stroke="#475569" stroke-width="2.2" stroke-linecap="round"/>
+
+    <!-- Right Eye -->
+    <path d="M214,155 Q229,146 244,154 Q228,168 214,155 Z" fill="#ffffff"/>
+    <circle cx="229" cy="156" r="7.5" fill="#0f766e"/>
+    <circle cx="229" cy="157" r="4.2" fill="#042f2e"/>
+    <circle cx="231" cy="153" r="2.2" fill="#ffffff"/>
+    <path d="M212,154 Q229,144 246,154" fill="none" stroke="#0f172a" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M214,142 Q228,136 244,141" fill="none" stroke="#475569" stroke-width="2.2" stroke-linecap="round"/>
+  </g>
+
+  <!-- Nose & Subtle Confident Smile -->
+  <path d="M199,172 L197,183 L201,185" fill="none" stroke="#c08e77" stroke-width="1.8" stroke-linecap="round"/>
+  <path d="M189,201 Q200,206 211,200" fill="none" stroke="#b37162" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M195,207 Q200,209 205,207" fill="none" stroke="#f4b6a8" stroke-width="1.5" stroke-linecap="round"/>
+
+  <!-- Ash-Gray / Silver Layered Front Hair & Side Bangs -->
+  <path d="M132,148 C132,96 158,52 200,52 C242,52 268,96 268,148 C272,188 268,236 254,264 C256,222 256,184 252,142 C246,120 228,108 214,104 C205,126 192,144 172,158 C184,136 189,120 190,104 C166,112 150,130 146,154 C144,192 144,228 148,266 C134,238 128,188 132,148 Z"
+        fill="url(#hairBase)" stroke="#1e293b" stroke-width="2.2" stroke-linejoin="round"/>
+  <!-- Hair Highlight Ribbon & Clips -->
+  <path d="M156,88 Q200,72 246,94" fill="none" stroke="#f8fafc" stroke-width="3.5" stroke-linecap="round" opacity="0.65"/>
+  <path d="M198,92 C214,116 226,136 244,158 C236,132 224,108 208,90 Z" fill="url(#hairBase)" stroke="#1e293b" stroke-width="1.6"/>
+  <line x1="146" y1="104" x2="164" y2="112" stroke="#22d3ee" stroke-width="2.8" stroke-linecap="round"/>
+  <line x1="143" y1="111" x2="161" y2="119" stroke="#fde047" stroke-width="2.2" stroke-linecap="round"/>
+
+  <!-- Cybernetic Ear-Comm Headset + Holographic Visor HUD -->
+  <path d="M254,136 C268,136 274,148 272,164 C270,174 260,180 250,178 Z" fill="#1e293b" stroke="url(#goldTrim)" stroke-width="2"/>
+  <circle cx="262" cy="156" r="7" fill="#22d3ee" stroke="#0f172a" stroke-width="1.6"/>
+  <path d="M258,162 L238,176 L228,176" fill="none" stroke="#94a3b8" stroke-width="2.4" stroke-linecap="round"/>
+  <!-- Holo HUD Projection across right eye -->
+  <polygon points="212,144 256,144 252,168 206,168" fill="url(#holoCyan)" stroke="#22d3ee" stroke-opacity="0.65" stroke-width="1.2"/>
+  <line x1="214" y1="150" x2="246" y2="150" stroke="#a5f3fc" stroke-width="1" opacity="0.75"/>
+  <line x1="212" y1="162" x2="240" y2="162" stroke="#a5f3fc" stroke-width="1" opacity="0.75"/>
+</svg>

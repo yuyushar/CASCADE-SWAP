@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <defs>
+    <linearGradient id="bmBody" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#60a5fa"/>
+      <stop offset="55%" stop-color="#1d4ed8"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="bmSteel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e2e8f0"/>
+      <stop offset="100%" stop-color="#64748b"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="60" cy="108" rx="34" ry="5" fill="#38bdf8" opacity="0.24"/>
+  <!-- Legs -->
+  <rect x="38" y="80" width="15" height="24" rx="4" fill="#1e293b" stroke="#38bdf8" stroke-width="1.8"/>
+  <rect x="67" y="80" width="15" height="24" rx="4" fill="#1e293b" stroke="#38bdf8" stroke-width="1.8"/>
+  <!-- Heavy Shoulders -->
+  <polygon points="18,40 38,34 38,62 20,62" fill="url(#bmBody)" stroke="#93c5fd" stroke-width="2"/>
+  <polygon points="102,40 82,34 82,62 100,62" fill="url(#bmBody)" stroke="#93c5fd" stroke-width="2"/>
+  <!-- Torso -->
+  <polygon points="36,38 84,38 78,84 42,84" fill="url(#bmSteel)" stroke="#38bdf8" stroke-width="2.2"/>
+  <polygon points="44,46 76,46 71,72 49,72" fill="url(#bmBody)" stroke="#fde047" stroke-width="1.6"/>
+  <!-- Reactor Core -->
+  <circle cx="60" cy="59" r="8" fill="#38bdf8" stroke="#e0f2fe" stroke-width="2"/>
+  <!-- Head & Visor -->
+  <polygon points="45,20 75,20 79,38 41,38" fill="url(#bmSteel)" stroke="#38bdf8" stroke-width="2"/>
+  <polygon points="46,27 74,27 71,33 49,33" fill="#06b6d4"/>
+  <polygon points="60,12 64,20 56,20" fill="#f59e0b"/>
+  <!-- Forearm Riot Shield -->
+  <polygon points="10,50 32,48 34,88 21,98 8,86" fill="#0f172a" stroke="#38bdf8" stroke-width="2.5"/>
+  <polygon points="16,58 27,57 27,82 21,88 15,81" fill="#38bdf8" opacity="0.7"/>
+</svg>

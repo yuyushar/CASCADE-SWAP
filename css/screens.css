@@ -939,13 +939,6 @@ canvas {
   margin-left: 6px;
 }
 
-.hint-iter-btn {
-  padding: 3px 9px;
-  font-size: 0.72rem;
-  border-radius: 6px;
-  line-height: 1.25;
-}
-
 /* EVALUATION 1-PER-PAGE UI */
 .eval-card-wrap {
   max-width: 780px;
