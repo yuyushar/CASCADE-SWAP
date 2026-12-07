@@ -8,15 +8,19 @@ let confirmCallback = null;
 function notifyToast(msg, variant = "info") {
   const stack = document.getElementById("toastStack");
   if (!stack) return;
+  while (stack.children.length >= 2) {
+    stack.firstElementChild.remove();
+  }
   const el = document.createElement("div");
   el.className = `cyber-toast ${variant}`;
   const icon =
     variant === "ok" ? "✅" : variant === "err" ? "❌" : variant === "warn" ? "⚠️" : "💠";
-  el.innerHTML = `<span>${icon} ${msg}</span><button class="btn btn-outline btn-sm" style="padding:2px 6px; font-size:0.7rem;" onclick="this.parentElement.remove()">✕</button>`;
+  el.innerHTML = `<span>${icon} ${msg}</span>`;
   stack.appendChild(el);
+  const ttl = variant === "err" || variant === "warn" ? 2600 : 2000;
   setTimeout(() => {
     if (el.parentElement) el.remove();
-  }, 3600);
+  }, ttl);
 }
 
 function uiConfirm(title, message, onConfirm) {
@@ -40,6 +44,7 @@ function showScreen(screenId) {
     .querySelectorAll(".screen")
     .forEach((s) => s.classList.remove("active"));
   document.getElementById("screen-" + screenId).classList.add("active");
+  document.body.classList.toggle("arena-no-scroll", screenId === "arena");
   if (typeof AudioCore !== "undefined") {
     const mood = ["tutorial", "commander", "arena"].includes(screenId)
       ? "focus"
@@ -49,11 +54,21 @@ function showScreen(screenId) {
 }
 
 async function enterLandscapeFullscreen(showWarn = false) {
+  const isMobile =
+    typeof navigator !== "undefined" &&
+    (navigator.maxTouchPoints > 0 || window.innerWidth <= 950);
+  const el = document.documentElement;
+  const reqFs =
+    el.requestFullscreen ||
+    el.webkitRequestFullscreen ||
+    el.mozRequestFullScreen ||
+    el.msRequestFullscreen;
   try {
-    if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
-      await document.documentElement.requestFullscreen();
+    if (!document.fullscreenElement && reqFs) {
+      await reqFs.call(el);
     }
     if (
+      isMobile &&
       typeof screen !== "undefined" &&
       screen.orientation &&
       typeof screen.orientation.lock === "function"
@@ -62,7 +77,12 @@ async function enterLandscapeFullscreen(showWarn = false) {
     }
   } catch {
     if (showWarn) {
-      notifyToast("Putar HP ke posisi mendatar (Landscape) bila kunci layar dibatasi browser.", "info");
+      notifyToast(
+        isMobile
+          ? "Putar HP ke posisi mendatar (Landscape) bila kunci layar dibatasi browser."
+          : "Klik tombol ⛶ bila browser membatasi mode Layar Penuh otomatis.",
+        "info",
+      );
     }
   }
 }
@@ -171,7 +191,6 @@ function enterModeFlow(mode) {
   SFX.click();
   const nameInput = document.getElementById("inputStudentName");
   const nameVal = nameInput.value.trim();
-  const classVal = document.getElementById("inputStudentClass").value;
   if (!nameVal) {
     nameInput.style.borderColor = "var(--red)";
     nameInput.focus();
@@ -180,7 +199,6 @@ function enterModeFlow(mode) {
   }
   nameInput.style.borderColor = "var(--border)";
   state.studentName = nameVal;
-  state.studentClass = classVal;
 
   if (mode === "SOLO") {
     state.gameMode = "SOLO";
@@ -422,27 +440,27 @@ function playBubbleSortAnim() {
 const TUTORIAL_STEPS = [
   {
     zoneId: "tutUiTopbar",
-    title: "Alur 1: Rekrut & Sintesis Pet",
-    materiLink: "Persiapan Dek & Bahan",
-    desc: "Pilih 'Toko Pet' untuk merekrut Pet, atau 'Sintesis' untuk menggabungkan Pet (Dasar ➔ Langka ➔ Epik ➔ Legendaris). Kumpulkan kelima Pet Dasar sekaligus untuk membangkitkan Apex Aethelion!",
+    title: "Alur 1: Toko Pet, Sintesis & Kontrol Arena",
+    materiLink: "Belanja, Evolusi & Pengelolaan Koin",
+    desc: "Gunakan 🛒 Toko Pet untuk merekrut Pet (harga seragam: Dasar 3, Langka 6, Epik 10, Legendaris 15 Koin; acak manual 1 Koin, gratis tiap ganti tahap) dan 🧬 Sintesis untuk menggabungkan bahan di tim secara gratis. Cek pasif Komandan lewat 👑 Komandan. Menang memberi +11–13 Koin & kalah tetap dapat kompensasi (+8 dasar). Saat siap, tekan ⚔️ MULAI BERTARUNG / ✅ SIAP kapan saja!",
   },
   {
     zoneId: "tutUiStrip",
-    title: "Alur 2: Bubble Sort Kiri➔Kanan + Urutan Aksi Sequential!",
-    materiLink: "Konsep: Bubble Sort (CS) & Sequential (Aksi)",
-    desc: "1) Jalankan Bubble Sort menggunakan kursor dari kiri ke kanan (⇄ Tukar jika CS kiri > kanan, atau ➔ Lanjut jika ≤) untuk membuka Overdrive. 2) Atur urutan eksekusi Sequential (Aksi #1 ➔ #5) memakai ◀ / ▶ di tiap kartu agar Pendukung & Pemicu berjalan sebelum Penyerang!",
+    title: "Alur 2: Bubble Sort (⇄ Tukar / ➔ Tetap) + Aksi Sequential",
+    materiLink: "Konsep Inti: Bubble Sort (CS) & Sequential (Aksi)",
+    desc: "1) Di jalur bawah, kamu bebas memilih ⇄ Tukar atau ➔ Tetap dari kiri ke kanan (aturan Bubble Sort naik: tukar jika CS kiri > CS kanan). Sampai ujung kanan, klik 🔁 Lanjut Iterasi di jalur slot bila ingin menyisir lagi dari Slot #1. 2) Atur urutan eksekusi Sequential (◀ Aksi #1–#5 ▶) agar Pendukung & Pemicu berjalan sebelum Penyerang!",
   },
   {
     zoneId: "tutUiOverdrive",
-    title: "Alur 3: Status Overdrive & Penilaian Akhir",
-    materiLink: "Evaluasi di Akhir Permainan",
-    desc: "Saat seluruh Pet rapat dan CS terurut, Overdrive (+35% Serangan & +40 Perisai) aktif otomatis! Setelah seluruh Tahap selesai, kamu menjawab 7 soal Evaluasi (Kuis 55%, Bubble Sort 15%, Sequential 10%, Arena 20%).",
+    title: "Alur 3: Mode Uji Netral & Overdrive",
+    materiLink: "Pengujian Mandiri & Penilaian Akhir",
+    desc: "Selama persiapan, perbandingan (CS 20 | 12) dan langkah (0x langkah) ditampilkan netral tanpa bocoran benar/salah. Hasilnya langsung diuji saat bertarung: jika seluruh Pet rapat dan CS urut Kecil ➔ Besar, 🔥 Overdrive (+35% Serangan & +40 Perisai) aktif! Di akhir sesi, ada 7 soal Evaluasi (Kuis 55%, Bubble Sort 15%, Sequential 10%, Arena 20%).",
   },
   {
     zoneId: "tutUiCanvas",
-    title: "Alur 4: Komandan Memantau, Aksi Berjalan #1 ➔ #5",
-    materiLink: "Eksekusi Arena Pertarungan",
-    desc: "Di sisi kiri arena, Komandan memantau dan memberi Aura (di Duel 1v1, outline Biru = Kamu, Merah = Lawan). Pet bertindak berurutan mengikuti Aksi #1 ➔ #5 yang kamu susun!",
+    title: "Alur 4: Jalannya Pertarungan & Mode Bermain",
+    materiLink: "Lawan AI • Co-op • Duel 1v1",
+    desc: "Di kiri arena, Komandan memberi Aura & bantuan (di Duel 1v1: garis Biru = Kamu, Merah = Lawan). Pet beraksi berurutan sesuai Aksi #1 ➔ #5. Pilih 3 mode seru: Lawan AI (Normal 5 / Sulit 6 / Taktis 7 tahap), Co-op (1 dek & koin bersama mengikuti kesulitan), atau Duel 1v1 (9 Ronde, pertama raih 5 menang).",
   },
 ];
 
@@ -599,6 +617,7 @@ function createPetInstance(tpl, forcedCs = null, forcedExecOrder = null) {
 
 function enterArena() {
   SFX.click();
+  enterLandscapeFullscreen(false);
   state.battleRunId++;
   state.arenaPhase = "PREP";
   state.activeStepIdx = -1;
@@ -614,7 +633,7 @@ function enterArena() {
   state.pvpPartnerLineupReady = false;
   state.totalSwaps = 0;
   state.optimalSwaps = 0;
-  state.bubCursor = { pass: 1, idx: 0, swappedInPass: false };
+  state.bubCursor = { pass: 1, idx: 0, swappedInPass: false, endOfPass: false, gapSkipIdx: 0 };
   state.seqBattleScoreSum = 0;
   state.seqBattleCount = 0;
   state.seqComboHits = 0;
@@ -634,7 +653,7 @@ function enterArena() {
   state.livesLeft = state.gameMode !== "PVP" ? diff.maxLives : 0;
 
   let baseCoins = diff.starterCoins;
-  if (state.gameMode === "PVP") baseCoins = 16;
+  if (state.gameMode === "PVP") baseCoins = 12;
   state.coins = baseCoins + (state.cmd.aura.starterCoins || 0);
 
   // Starter Opsi A:
@@ -686,12 +705,6 @@ function enterArena() {
   if (typeof syncReadyUiAndAlerts === "function") syncReadyUiAndAlerts();
   showScreen("arena");
 
-  if (
-    typeof navigator !== "undefined" &&
-    (navigator.maxTouchPoints > 0 || window.innerWidth <= 950)
-  ) {
-    enterLandscapeFullscreen(false);
-  }
   setTimeout(() => autoOpenShopOnStagePrep(), 220);
 }
 

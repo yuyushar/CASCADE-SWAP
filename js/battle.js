@@ -22,14 +22,15 @@ function loadStage(idx) {
     `${prefix}TAHAP ${idx + 1}/${maxStg}: ${stg.name.replace(/^TAHAP \d+:\s*/, "")}`;
 
   const stageScale = 1 + idx * (diff.stageScaleStep || 0);
+  const hpMult = diff.enemyHpMult || diff.enemyMult;
   const stageShieldStep =
-    diff.id === "nightmare" ? idx * 8 : diff.id === "hard" ? idx * 5 : idx * 2;
+    diff.id === "nightmare" ? idx * 18 : diff.id === "hard" ? idx * 10 : idx * 2;
 
   state.enemies = stg.enemies.map((e, i) => ({
     ...e,
     id: `${idx}_${i}_${e.id}`,
-    hp: Math.round(e.hp * diff.enemyMult * stageScale),
-    maxHp: Math.round(e.maxHp * diff.enemyMult * stageScale),
+    hp: Math.round(e.hp * hpMult * stageScale),
+    maxHp: Math.round(e.maxHp * hpMult * stageScale),
     atk: Math.round(e.atk * diff.enemyMult * stageScale),
     shield: e.shield + diff.extraShield + stageShieldStep,
     lunge: 0,
@@ -970,13 +971,14 @@ async function startBattleSequence() {
     const cBox = arenaScreenEl.querySelector
       ? arenaScreenEl.querySelector(".canvas-box")
       : null;
-    if (cBox && typeof cBox.scrollIntoView === "function") {
+    if (window.innerWidth <= 768 && cBox && typeof cBox.scrollIntoView === "function") {
       cBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
   }
   const myRunId = ++state.battleRunId;
   document.getElementById("battleActionBtn").disabled = true;
   renderArenaButtonsState();
+  if (typeof renderSeqStrip === "function") renderSeqStrip();
 
   try {
     const leadCmd = getActiveLeadCommander();
@@ -1244,13 +1246,14 @@ async function startPvpBattleSequence() {
     const cBox = arenaScreenEl.querySelector
       ? arenaScreenEl.querySelector(".canvas-box")
       : null;
-    if (cBox && typeof cBox.scrollIntoView === "function") {
+    if (window.innerWidth <= 768 && cBox && typeof cBox.scrollIntoView === "function") {
       cBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
   }
   const myRunId = ++state.battleRunId;
   document.getElementById("battleActionBtn").disabled = true;
   renderArenaButtonsState();
+  if (typeof renderSeqStrip === "function") renderSeqStrip();
 
   try {
     const amHost = state.coopRole === "HOST";
@@ -1348,10 +1351,10 @@ async function startPvpBattleSequence() {
       if (hostWon) {
         state.pvpMyWins++;
         state.battlesWon++;
-        state.coins += 9;
+        state.coins += 12;
       } else {
         state.pvpPartnerWins++;
-        state.coins += 6;
+        state.coins += 8;
       }
 
       const finishedMatch =
@@ -1364,7 +1367,7 @@ async function startPvpBattleSequence() {
           pvpRound: state.pvpRound,
           hostWins: state.pvpMyWins,
           guestWins: state.pvpPartnerWins,
-          guestCoinBonus: hostWon ? 6 : 9,
+          guestCoinBonus: hostWon ? 8 : 12,
           finishedMatch,
         });
       } catch (err) {
@@ -1414,21 +1417,12 @@ function shuffleArr(arr) {
   return copy;
 }
 
-function buildRandomizedQuiz(studentClass) {
-  const pgPool = QUIZ_DATABASE.filter((q) => q.type === "PG");
-  const tfPool = QUIZ_DATABASE.filter((q) => q.type === "TF");
+function buildRandomizedQuiz() {
+  const pgPool = shuffleArr(QUIZ_DATABASE.filter((q) => q.type === "PG"));
+  const tfPool = shuffleArr(QUIZ_DATABASE.filter((q) => q.type === "TF"));
 
-  const pgPriority = shuffleArr(
-    pgPool.filter((q) => q.classTag === studentClass || q.classTag === "UMUM"),
-  );
-  const pgOther = shuffleArr(
-    pgPool.filter((q) => q.classTag !== studentClass && q.classTag !== "UMUM"),
-  );
-  const selectedPG = [...pgPriority, ...pgOther].slice(0, 5);
-
-  const tfPriority = shuffleArr(tfPool.filter((q) => q.classTag === studentClass));
-  const tfOther = shuffleArr(tfPool.filter((q) => q.classTag !== studentClass));
-  const selectedTF = [...tfPriority, ...tfOther].slice(0, 2);
+  const selectedPG = pgPool.slice(0, 5);
+  const selectedTF = tfPool.slice(0, 2);
 
   return shuffleArr([...selectedPG, ...selectedTF]);
 }
@@ -1442,7 +1436,7 @@ function finishToEvaluation() {
   state.activeStepIdx = -1;
   state.activeEnemyStepIdx = -1;
   latestReport = null;
-  activeQuizList = buildRandomizedQuiz(state.studentClass);
+  activeQuizList = buildRandomizedQuiz();
   activeQuizIdx = 0;
   activeQuizAnswers = {};
 
@@ -1491,7 +1485,7 @@ function renderEvalQuestionPage() {
 
   document.getElementById("quizContainer").innerHTML = `
     <div style="margin-bottom:14px;">
-      <span style="font-size:0.74rem; color:var(--gold); font-weight:800;">Kelas: ${item.classTag}</span>
+      <span style="font-size:0.74rem; color:var(--gold); font-weight:800;">Topik: Algoritma &amp; Berpikir Komputasional</span>
       <h3 style="font-size:1.05rem; margin-top:6px; line-height:1.5;">${item.q}</h3>
     </div>
     <div class="${item.type === "TF" ? "eval-tf-grid" : ""}" style="${item.type === "PG" ? "display:flex; flex-direction:column; gap:10px;" : ""}">
@@ -1551,7 +1545,6 @@ function calculateFinalGrade() {
   latestReport = {
     timestamp: new Date().toISOString(),
     nama_siswa: state.studentName,
-    kelas: state.studentClass,
     mode:
       state.gameMode === "SOLO"
         ? `Lawan AI (${AI_DIFFICULTIES[state.aiDifficulty].label})`
@@ -1573,7 +1566,7 @@ function calculateFinalGrade() {
   document.getElementById("finalReportCard").style.display = "block";
   document.getElementById("finalScoreHero").innerHTML = `
     <div style="font-size:2.6rem; font-weight:900; color:var(--green);">${finalGrade}</div>
-    <div style="font-size:0.86rem; color:var(--text); margin-top:4px;"><strong>${state.studentName}</strong> • ${state.studentClass} (${latestReport.mode})</div>
+    <div style="font-size:0.86rem; color:var(--text); margin-top:4px;"><strong>${state.studentName}</strong> (${latestReport.mode})</div>
   `;
 
   document.getElementById("finalBreakdownGrid").innerHTML = `

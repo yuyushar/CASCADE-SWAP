@@ -4,7 +4,6 @@
 
 let state = {
   studentName: "",
-  studentClass: "X PPLG A",
   gameMode: "SOLO", // 'SOLO', 'COOP', 'PVP'
   aiDifficulty: "normal", // 'normal', 'hard', 'nightmare'
   multiSubMode: "COOP", // 'COOP' or 'PVP' inside Room Lobby
@@ -17,7 +16,7 @@ let state = {
   commanderChoices: [],
   cmdAssistFlash: 0,
   partnerAssistFlash: 0,
-  coins: 14,
+  coins: 11,
   livesLeft: 0, // 0 = unlimited (Normal), >0 = nyawa terbatas (Hard/Taktis)
   stageIdx: 0,
   pvpRound: 0,
@@ -31,7 +30,7 @@ let state = {
   trackedRecipeId: "PLASMA_FENRIR",
   totalSwaps: 0,
   optimalSwaps: 0,
-  bubCursor: { pass: 1, idx: 0, swappedInPass: false },
+  bubCursor: { pass: 1, idx: 0, swappedInPass: false, endOfPass: false, gapSkipIdx: 0 },
   seqBattleScoreSum: 0,
   seqBattleCount: 0,
   seqComboHits: 0,
