@@ -906,6 +906,10 @@ function renderLoop() {
     drawUltiCutIn(ctx, canvas);
   }
 
+  if (state.stageResultOverlay) {
+    drawStageResultOverlay(ctx, canvas);
+  }
+
   ctx.restore();
   requestAnimationFrame(renderLoop);
 }
@@ -1201,4 +1205,47 @@ function drawUltiCutIn(ctx, canvas) {
       ctx.restore();
     }
   }
+}
+
+function drawStageResultOverlay(ctx, canvas) {
+  const ov = state.stageResultOverlay;
+  if (!ov) return;
+  const cx = canvas.width / 2;
+  const cy = canvas.height / 2;
+  const w = 500;
+  const h = 114;
+  const accent = ov.won ? "#22c55e" : "#ef4444";
+  const glow = ov.won ? "rgba(34, 197, 94, 0.25)" : "rgba(239, 68, 68, 0.25)";
+
+  ctx.save();
+  ctx.fillStyle = "rgba(2, 6, 23, 0.52)";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  ctx.shadowColor = accent;
+  ctx.shadowBlur = 24;
+  ctx.fillStyle = "rgba(15, 23, 42, 0.95)";
+  drawRoundedRect(cx - w / 2, cy - h / 2, w, h, 16);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+
+  ctx.fillStyle = glow;
+  drawRoundedRect(cx - w / 2, cy - h / 2, w, h, 16);
+  ctx.fill();
+
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 3;
+  drawRoundedRect(cx - w / 2, cy - h / 2, w, h, 16);
+  ctx.stroke();
+
+  ctx.textAlign = "center";
+  ctx.fillStyle = ov.won ? "#86efac" : "#fca5a5";
+  ctx.font = "900 24px Segoe UI, sans-serif";
+  ctx.fillText(ov.title, cx, cy - 10);
+
+  if (ov.subtitle) {
+    ctx.fillStyle = "#e2e8f0";
+    ctx.font = "600 14.5px Segoe UI, sans-serif";
+    ctx.fillText(ov.subtitle, cx, cy + 24);
+  }
+  ctx.restore();
 }

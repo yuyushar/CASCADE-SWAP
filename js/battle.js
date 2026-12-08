@@ -1158,6 +1158,19 @@ async function runCommanderAssist(cmdObj, sorted, isRightSide = false, oppTeam =
   }
 }
 
+function playOverdrivePulse(team, centerX, label = "🔥 OVERDRIVE! +35% SRG & +40 PERISAI") {
+  SFX.overdrive();
+  spawnAuraRing(centerX, 235, "#f59e0b", 135);
+  spawnShieldWave(centerX, 235, "#fbbf24");
+  spawnFloatText(centerX, 155, label, "#fde047");
+  (team || []).forEach((u) => {
+    if (!u || u.hp <= 0) return;
+    u.castGlow = 1;
+    u.castColor = "#f59e0b";
+    u.guardGlow = 1;
+  });
+}
+
 function finalizeBattleToPrep(label) {
   state.arenaPhase = "PREP";
   state.ultiCutIn = null;
@@ -1166,6 +1179,7 @@ function finalizeBattleToPrep(label) {
   state.activeStepIdx = -1;
   state.activeEnemyStepIdx = -1;
   state.battleBanner = "";
+  state.stageResultOverlay = null;
   document.getElementById("screen-arena")?.classList.remove("is-battling");
   const btn = document.getElementById("battleActionBtn");
   if (btn) {
@@ -1213,6 +1227,9 @@ async function startBattleSequence() {
 
     if (sorted) {
       state.battleBanner = "🔥 OVERDRIVE AKTIF! (+35% SRG & +40 PERISAI)";
+      playOverdrivePulse(state.lineup, 340);
+      await battleWait(380);
+      if (myRunId !== state.battleRunId) return;
       const isCoopDuo = state.gameMode === "COOP" && state.partner.connected;
       const guestCmd = isCoopDuo
         ? state.coopRole === "HOST"
@@ -1369,8 +1386,15 @@ async function startBattleSequence() {
       state.battlesWon++;
       state.coins += reward;
       state.battleBanner = `🏆 MENANG! (+${reward} Koin)`;
+      state.stageResultOverlay = {
+        won: true,
+        title: `🏆 TAHAP ${state.stageIdx + 1} MENANG!`,
+        subtitle: `+${reward} Koin hadiah kemenangan`,
+      };
+      notifyToast(`🏆 Tahap ${state.stageIdx + 1} Menang! (+${reward} Koin)`, "ok");
       spawnFloatText(550, 195, `MENANG! +${reward} KOIN`, "#22c55e");
-      await sleep(1100);
+      await sleep(1450);
+      state.stageResultOverlay = null;
       if (myRunId !== state.battleRunId) return;
 
       if (!finishedAll) {
@@ -1378,21 +1402,31 @@ async function startBattleSequence() {
         rerollShop(true);
       }
     } else {
+      let loseSub = `+${aiDiff.loseBonusCoins} Koin kompensasi`;
       if (state.gameMode !== "PVP" && aiDiff.maxLives > 0) {
         state.livesLeft = Math.max(0, state.livesLeft - 1);
         state.coins = Math.max(0, state.coins - aiDiff.loseCoinPenalty + aiDiff.loseBonusCoins);
         if (state.livesLeft === 0) {
           finishedAll = true;
           state.battleBanner = "💀 KESEMPATAN HABIS! Lanjut ke Evaluasi Akhir";
+          loseSub = "Kesempatan habis! Lanjut ke Evaluasi Akhir";
         } else {
           state.battleBanner = `💥 KALAH! Kesempatan -1 (Sisa ${state.livesLeft}) & Penalti -${aiDiff.loseCoinPenalty} Koin`;
+          loseSub = `Kesempatan -1 (Sisa ${state.livesLeft}) • Penalti -${aiDiff.loseCoinPenalty} & +${aiDiff.loseBonusCoins} Koin`;
         }
       } else {
         state.coins += aiDiff.loseBonusCoins;
         state.battleBanner = `💥 KALAH! Urutkan CS & rapatkan Pet (+${aiDiff.loseBonusCoins} Koin)`;
       }
+      state.stageResultOverlay = {
+        won: false,
+        title: `💥 TAHAP ${state.stageIdx + 1} KALAH!`,
+        subtitle: loseSub,
+      };
+      notifyToast(`💥 Tahap ${state.stageIdx + 1} Kalah! ${loseSub}`, "err");
       spawnFloatText(550, 195, "KALAH!", "#ef4444");
-      await sleep(1150);
+      await sleep(1450);
+      state.stageResultOverlay = null;
       if (myRunId !== state.battleRunId) return;
       if (!finishedAll) {
         loadStage(state.stageIdx);
@@ -1511,6 +1545,12 @@ async function startPvpBattleSequence() {
     state._pvpRenderRight = rightTeam;
 
     state.battleBanner = `⚔️ DUEL 1V1 RONDE ${state.pvpRound}/9!`;
+    if (leftSorted || rightSorted) {
+      if (leftSorted) playOverdrivePulse(leftTeam, 290, "🔥 OVERDRIVE!");
+      if (rightSorted) playOverdrivePulse(rightTeam, 810, "🔥 OVERDRIVE!");
+      await battleWait(360);
+      if (myRunId !== state.battleRunId) return;
+    }
     if (leftSorted && rightSorted) {
       await playUltiCutIn({ mode: "PVP_CLASH", leftCmd, rightCmd, amHost });
     } else if (leftSorted) {
@@ -1580,8 +1620,19 @@ async function startPvpBattleSequence() {
 
     const iWon = amHost ? hostWon : !hostWon;
     if (iWon) SFX.victory();
+    const pvpCoin = iWon ? 12 : 8;
     state.battleBanner = iWon ? "🏆 KAMU MENANG RONDE INI!" : "💥 LAWAN MENANG RONDE INI!";
-    await sleep(1150);
+    state.stageResultOverlay = {
+      won: iWon,
+      title: iWon ? `🏆 RONDE ${state.pvpRound} MENANG!` : `💥 RONDE ${state.pvpRound} KALAH!`,
+      subtitle: `${iWon ? "Kamu unggul di ronde ini" : "Lawan unggul di ronde ini"} • +${pvpCoin} Koin`,
+    };
+    notifyToast(
+      `${iWon ? "🏆" : "💥"} Ronde ${state.pvpRound}: ${iWon ? "Menang" : "Kalah"} (+${pvpCoin} Koin)`,
+      iWon ? "ok" : "err",
+    );
+    await sleep(1450);
+    state.stageResultOverlay = null;
     if (myRunId !== state.battleRunId) return;
 
     if (amHost) {

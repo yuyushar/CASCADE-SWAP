@@ -42,6 +42,7 @@ let state = {
   activeStepIdx: -1,
   activeEnemyStepIdx: -1,
   battleBanner: "",
+  stageResultOverlay: null,
   enemies: [],
   vfx: [],
   floatTexts: [],
