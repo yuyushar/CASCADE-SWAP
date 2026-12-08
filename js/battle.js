@@ -1487,6 +1487,7 @@ async function startBattleSequence() {
     autoOpenShopOnStagePrep();
   } catch (err) {
     console.error("Battle error:", err);
+    notifyToast(`⚠️ Gangguan battle: ${err?.message || err}`, "err");
     restoreLineupBaseStats();
     finalizeBattleToPrep(state.gameMode === "COOP" ? "✅ SIAP BERTARUNG" : "⚔️ MULAI BERTARUNG");
   }
@@ -1688,6 +1689,7 @@ async function startPvpBattleSequence() {
     }
   } catch (err) {
     console.error("PvP error:", err);
+    notifyToast(`⚠️ Gangguan Duel 1v1: ${err?.message || err}`, "err");
     restoreLineupBaseStats();
     finalizeBattleToPrep("✅ SIAP DUEL 1V1");
   }
