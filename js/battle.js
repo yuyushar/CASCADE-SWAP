@@ -1228,7 +1228,7 @@ async function startBattleSequence() {
     if (sorted) {
       state.battleBanner = "🔥 OVERDRIVE AKTIF! (+35% SRG & +40 PERISAI)";
       playOverdrivePulse(state.lineup, 340);
-      await battleWait(380);
+      await sleep(380);
       if (myRunId !== state.battleRunId) return;
       const isCoopDuo = state.gameMode === "COOP" && state.partner.connected;
       const guestCmd = isCoopDuo
@@ -1548,7 +1548,7 @@ async function startPvpBattleSequence() {
     if (leftSorted || rightSorted) {
       if (leftSorted) playOverdrivePulse(leftTeam, 290, "🔥 OVERDRIVE!");
       if (rightSorted) playOverdrivePulse(rightTeam, 810, "🔥 OVERDRIVE!");
-      await battleWait(360);
+      await sleep(360);
       if (myRunId !== state.battleRunId) return;
     }
     if (leftSorted && rightSorted) {
